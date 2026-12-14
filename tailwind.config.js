@@ -14,8 +14,10 @@ export default {
         form1: ["Open Sans", "sans-serif"],
         form2: ["Open Sans", "sans-serif"],
         form3: ["Open Sans", "sans-serif"],
-        // Invoice receipt (Figma "POS Invoice Manager" design).
-        receipt: ["Iosevka Charon", "ui-monospace", "monospace"],
+        // Invoice receipt: Solway text, Titan One for the shop name
+        // (the snowy "Christmas card" redesign).
+        receipt: ["Solway", "Georgia", "serif"],
+        "receipt-title": ["Titan One", "Solway", "sans-serif"],
       },
       colors: {
         // Bound to CSS custom properties (defined in src/index.css for

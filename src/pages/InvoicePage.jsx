@@ -133,10 +133,10 @@ export default function InvoicePage() {
       // edge-to-edge instead of looking like a normal, easy-to-read
       // document. This makes every device produce the same well-
       // proportioned, desktop-quality image.
-      // The design frames the receipt on blue (#3358b5): capture the
-      // wrapper with that border so the saved image looks the same.
+      // The design frames the receipt on the snowy night teal (#0e4452):
+      // capture the wrapper with that border so the saved image matches.
       const canvas = await html2canvas(wrap, {
-        backgroundColor: "#3358b5",
+        backgroundColor: "#0e4452",
         scale: 2,
         windowWidth: 900,
         useCORS: true,
@@ -156,7 +156,7 @@ export default function InvoicePage() {
             // (703px + 2 × 32px) so the card isn't squeezed by it.
             w.style.padding = "32px";
             w.style.maxWidth = "767px";
-            w.style.background = "#3358b5";
+            w.style.background = "#0e4452";
           }
         },
       });
@@ -219,7 +219,7 @@ export default function InvoicePage() {
   const t = INVOICE_TEXT.en;
 
   return (
-    <Layout blobs={["bg-brand-gold w-72 h-72 -top-10 -left-10 animate-float-slow no-print", "bg-brand-pink w-80 h-80 top-1/2 -right-16 animate-float no-print"]}>
+    <Layout backdrop={<SnowySky />}>
       {!isShareView && (
         <SiteNav className="no-print mb-6" />
       )}
@@ -237,7 +237,7 @@ export default function InvoicePage() {
         </div>
       )}
       {isShareView && (
-        <p className="no-print text-xs uppercase tracking-widest text-brand-navylight/80 mb-6">
+        <p className="no-print text-xs uppercase tracking-widest text-white/85 mb-6">
           <i className="fa-solid fa-lock"></i> View only &bull; ask {brand.name} for any changes
         </p>
       )}
@@ -273,11 +273,14 @@ export default function InvoicePage() {
                 />
               </span>
             )}
-            <p className="relative pl-[49px] sm:pl-0 mt-1 sm:mt-3 text-center text-[20px] sm:text-[30px] leading-tight print:pl-[0cqw] print:mt-[1.707cqw] print:text-[4.2674cqw]">
+            <p className="relative pl-[49px] sm:pl-0 mt-1 sm:mt-3 text-center font-receipt-title receipt-title text-[19px] sm:text-[30px] leading-tight print:pl-[0cqw] print:mt-[1.707cqw] print:text-[4.2674cqw]">
               {brand.demo ? brand.name : "Buffet Lucia’s Fiesta Mexicana"}
             </p>
-            <p className="relative mx-[29px] sm:mx-[58px] mt-0.5 sm:mt-1.5 pb-1.5 sm:pb-[7px] text-center text-[10px] sm:text-[15px] uppercase receipt-rule print:mx-[8.2504cqw] print:mt-[0.8535cqw] print:pb-[0.9957cqw] print:text-[2.1337cqw]">
+            <p className="relative mx-[29px] sm:mx-[58px] mt-0.5 sm:mt-1.5 pb-1.5 sm:pb-[7px] text-center text-[10px] sm:text-[15px] uppercase sm:tracking-wider receipt-teal receipt-rule print:mx-[8.2504cqw] print:mt-[0.8535cqw] print:pb-[0.9957cqw] print:text-[2.1337cqw]">
               {brand.shortTagline} &bull; {brand.location}
+            </p>
+            <p aria-hidden="true" className="receipt-flakes relative mt-0.5 sm:mt-1 text-center text-[9px] sm:text-[13px] tracking-[0.6em] print:mt-[0.569cqw] print:text-[1.8492cqw]">
+              ❅ ❆ ❅ ❆ ❅
             </p>
           </header>
 
@@ -299,7 +302,7 @@ export default function InvoicePage() {
                   {key === "receipt" && !isShareView && (
                     <button
                       type="button"
-                      className="no-print ml-1 hover:text-[#3358b5] print:ml-[0.569cqw]"
+                      className="no-print ml-1 hover:text-[#a22532] print:ml-[0.569cqw]"
                       title="Look up another invoice"
                       aria-label="Look up another invoice"
                       aria-expanded={popupOpen}
@@ -309,7 +312,7 @@ export default function InvoicePage() {
                     </button>
                   )}
                 </dt>
-                <dd className="min-h-[1.4em] mt-0.5 px-1 font-bold normal-case whitespace-pre-line print:mt-[0.2845cqw] print:px-[0.569cqw]">{value ?? ""}</dd>
+                <dd className="min-h-[1.4em] mt-0.5 px-1 font-bold normal-case receipt-teal whitespace-pre-line print:mt-[0.2845cqw] print:px-[0.569cqw]">{value ?? ""}</dd>
               </div>
             ))}
             {popupOpen && (
@@ -342,7 +345,7 @@ export default function InvoicePage() {
               sign-up QR with its text beside it (right) */}
           <div className="flex items-start gap-3 sm:gap-6 mt-2 sm:mt-3 print:gap-[3.4139cqw] print:mt-[1.707cqw]">
             <div className="flex-1 min-w-0 ml-10 sm:ml-[79px] text-[10px] sm:text-[15px] print:ml-[11.2376cqw] print:text-[2.1337cqw]">
-              <p>BILL TO</p>
+              <p className="font-bold receipt-accent tracking-wider">BILL TO</p>
               {invoice?.Name && (
                 <p className="flex">
                   <FitText className="font-bold">{invoice.Name}</FitText>
@@ -383,7 +386,7 @@ export default function InvoicePage() {
                 <span className="block w-[134px] sm:w-[256px] sm:text-center [overflow-wrap:anywhere] print:w-[36.4154cqw] print:text-center">
                   <span className="block font-bold uppercase receipt-accent sm:text-[12px] print:text-[1.707cqw]">Get our specials by text!</span>
                   <span className="sm:text-[11px] print:text-[1.5647cqw]">Get our weekend specials by text. </span>
-                  <span className="sm:block sm:mt-1 sm:font-bold sm:text-[13px] sm:text-[#3358b5] print:block print:mt-[0.569cqw] print:font-bold print:text-[1.8492cqw] print:text-[#3358b5]">Scan or visit </span>
+                  <span className="sm:block sm:mt-1 sm:font-bold sm:text-[13px] sm:text-[#0e4452] print:block print:mt-[0.569cqw] print:font-bold print:text-[1.8492cqw] print:text-[#0e4452]">Scan or visit </span>
                   <span className="sm:block sm:text-[11px] print:block print:text-[1.5647cqw]">buffetluciasfiestamexicana.com/sms-consent (optional).</span>
                 </span>
               </a>
@@ -393,10 +396,10 @@ export default function InvoicePage() {
           {/* Items: Qty | Description | Amount with hairline column rules */}
           <table className="w-[calc(100%-8px)] sm:w-[calc(100%-18px)] mt-5 sm:mt-8 text-[11px] sm:text-[15px] border-collapse print:w-[calc(100%-2.5605cqw)] print:mt-[4.5519cqw] print:text-[2.1337cqw]">
             <thead>
-              <tr className="text-left receipt-rule sm:text-[20px] print:text-[2.845cqw]">
-                <th className="font-normal pb-0.5 pl-1.5 sm:pl-3 pr-1 w-[52px] sm:w-[68px] print:pb-[0.2845cqw] print:pl-[1.707cqw] print:pr-[0.569cqw] print:w-[9.6728cqw]">{t.qty}</th>
-                <th className="font-normal pb-0.5 px-1 print:pb-[0.2845cqw] print:px-[0.569cqw]">{t.description}</th>
-                <th className="font-normal pb-0.5 pl-1 sm:pr-1.5 text-right w-[52px] sm:w-[110px] print:pb-[0.2845cqw] print:pl-[0.569cqw] print:pr-[0.8535cqw] print:w-[15.6472cqw]">{t.amount}</th>
+              <tr className="text-left receipt-head-row sm:text-[18px] print:text-[2.56cqw]">
+                <th className="font-normal pt-0.5 pb-0.5 pl-1.5 sm:pl-3 pr-1 w-[52px] sm:w-[68px] print:pb-[0.2845cqw] print:pl-[1.707cqw] print:pr-[0.569cqw] print:w-[9.6728cqw]">{t.qty}</th>
+                <th className="font-normal pt-0.5 pb-0.5 px-1 print:pt-[0.2845cqw] print:pb-[0.2845cqw] print:px-[0.569cqw]">{t.description}</th>
+                <th className="font-normal pt-0.5 pb-0.5 pl-1 sm:pr-1.5 text-right w-[52px] sm:w-[110px] print:pb-[0.2845cqw] print:pl-[0.569cqw] print:pr-[0.8535cqw] print:w-[15.6472cqw]">{t.amount}</th>
               </tr>
             </thead>
             <tbody>
@@ -405,12 +408,12 @@ export default function InvoicePage() {
                   <tr key={i}>
                     <td className={`pl-1.5 sm:pl-3 pr-1 align-top print:pl-[1.707cqw] print:pr-[0.569cqw] ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : "pt-0.5 print:pt-[0.2845cqw]"} ${i === rows.length - 1 ? "pb-4 print:pb-[2.276cqw]" : ""}`}>{formatQty(item.qty)}</td>
                     <td
-                      className={`px-2 align-top border-x-[0.5px] border-black print:px-[1.138cqw] ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : "pt-0.5 print:pt-[0.2845cqw]"} ${i === rows.length - 1 ? "pb-4 print:pb-[2.276cqw]" : ""}`}
+                      className={`px-2 align-top border-x-[0.5px] receipt-cell-rule print:px-[1.138cqw] ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : "pt-0.5 print:pt-[0.2845cqw]"} ${i === rows.length - 1 ? "pb-4 print:pb-[2.276cqw]" : ""}`}
                     >
                       {item.text}
                     </td>
                     {i === 0 && (
-                      <td className="pl-1 sm:pr-1.5 pt-2 text-right align-top font-bold print:pl-[0.569cqw] print:pr-[0.8535cqw] print:pt-[1.138cqw]" rowSpan={rows.length}>
+                      <td className="pl-1 sm:pr-1.5 pt-2 text-right align-top font-bold receipt-teal print:pl-[0.569cqw] print:pr-[0.8535cqw] print:pt-[1.138cqw]" rowSpan={rows.length}>
                         {formatMoney(cost)}
                       </td>
                     )}
@@ -419,7 +422,7 @@ export default function InvoicePage() {
               {!invoice && (
                 <tr>
                   <td className="h-[63px] sm:h-[100px] print:h-[14.2248cqw]"></td>
-                  <td className="border-x-[0.5px] border-black"></td>
+                  <td className="border-x-[0.5px] receipt-cell-rule"></td>
                   <td></td>
                 </tr>
               )}
@@ -431,7 +434,7 @@ export default function InvoicePage() {
             <div className="mt-3 sm:mt-4 mr-2 sm:mr-[18px] text-[11px] sm:text-[15px] print:mt-[2.276cqw] print:mr-[2.5605cqw] print:text-[2.1337cqw]">
               {invoice.Notes && (
                 <div className="mb-2 px-1.5 sm:px-3 print:mb-[1.138cqw] print:px-[1.707cqw]">
-                  <p className="font-bold sm:text-[17px] print:text-[2.4182cqw]">{t.notes}</p>
+                  <p className="font-bold receipt-accent sm:text-[17px] print:text-[2.4182cqw]">{t.notes}</p>
                   <p className="whitespace-pre-line">{invoice.Notes}</p>
                 </div>
               )}
@@ -461,7 +464,7 @@ export default function InvoicePage() {
                   </div>
                 );
               })}
-              <div className="flex justify-between pt-1 sm:pt-2 mt-0.5 px-1.5 sm:px-3 border-t-[0.5px] border-black font-bold sm:text-[17px] print:pt-[1.138cqw] print:mt-[0.2845cqw] print:px-[1.707cqw] print:text-[2.4182cqw]">
+              <div className="receipt-balance flex justify-between py-1 sm:py-1.5 mt-1 px-1.5 sm:px-3 rounded-lg font-bold sm:text-[17px] print:py-[0.8535cqw] print:mt-[0.569cqw] print:px-[1.707cqw] print:text-[2.4182cqw]">
                 <span>{hasPayments ? t.balanceDue : t.totalDue}</span>
                 <span>{formatMoney(totalDue)}</span>
               </div>
@@ -506,6 +509,24 @@ export default function InvoicePage() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+// The invoice page's backdrop (screen only): a teal night sky, falling
+// snowflakes and a snowy ground, like a Christmas card. Absolute, never
+// fixed (fixed layers made iPhone scrolling snap back), and clipped so it
+// never adds scrolling.
+const FLAKES = ["❅", "❆", "❄", "❅", "❆", "❄", "❅", "❆", "❄", "❅", "❆", "❄"];
+function SnowySky() {
+  return (
+    <div className="xmas-sky no-print" aria-hidden="true">
+      {FLAKES.map((f, i) => (
+        <span key={i} className="xmas-flake">
+          {f}
+        </span>
+      ))}
+      <span className="xmas-ground"></span>
+    </div>
   );
 }
 

@@ -653,25 +653,119 @@
     box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.2);
   }
 
-  /* Invoice receipt (Figma design): flat light-gray sheet, black hairlines,
-     blue section titles. Keeps .paper-card's token pins and print colours. */
+  /* Invoice receipt, "Christmas card" look: snow-white paper in a red
+     frame with a thin gold line, deep-teal ink, red titles. The paper
+     stays light on every theme. Keeps .paper-card's token pins and print
+     colours. Palette: night teal #0e4452, red #a22532, gold #e7961e. */
   .paper-card.receipt-card {
-    background: #d9d9d9;
+    background: linear-gradient(180deg, #ffffff 0%, #fdf7ee 100%);
+    border: 3px solid #a22532;
     border-radius: 20px;
-    box-shadow: none;
-    color: #000;
+    box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 4px #e7961e;
+    color: #12313a;
   }
   .paper-card.receipt-card::before,
   .paper-card.receipt-card::after {
     display: none;
   }
   .receipt-rule {
-    border-color: #000;
+    border-color: #e7961e;
     border-width: 0;
-    border-bottom-width: 0.5px;
+    border-bottom-width: 1px;
   }
-  .receipt-accent {
-    color: #3358b5;
+  .receipt-accent,
+  .receipt-title {
+    color: #a22532;
+  }
+  .receipt-title {
+    letter-spacing: 0.02em;
+  }
+  .receipt-teal {
+    color: #0e4452;
+  }
+  .receipt-flakes {
+    color: #e7961e;
+  }
+  .receipt-head-row th {
+    background: #0e4452;
+    color: #ffffff;
+  }
+  .receipt-head-row th:first-child {
+    border-radius: 8px 0 0 8px;
+  }
+  .receipt-head-row th:last-child {
+    border-radius: 0 8px 8px 0;
+  }
+  .receipt-cell-rule {
+    border-color: rgb(14 68 82 / 0.35);
+  }
+  .receipt-balance {
+    background: #a22532;
+    color: #ffffff;
+  }
+
+  /* The invoice page's snowy night sky (screen only, see SnowySky in
+     InvoicePage.jsx). Covers the whole page behind the content; absolute,
+     never fixed (iPhone scroll bounce), clipped so it adds no scrolling. */
+  .xmas-sky {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 84% 9%, #fff6dc 0, #fff6dc 30px, rgba(255, 246, 220, 0.18) 32px, transparent 70px),
+      radial-gradient(ellipse at 50% 0%, #13586a 0%, transparent 60%),
+      linear-gradient(180deg, #0a323d 0%, #0e4452 55%, #155a6b 100%);
+  }
+  .xmas-ground {
+    position: absolute;
+    left: -5%;
+    right: -5%;
+    bottom: 0;
+    height: 90px;
+    background:
+      radial-gradient(60% 100% at 20% 100%, #ffffff 98%, transparent 100%),
+      radial-gradient(55% 90% at 75% 100%, #f3f8fa 98%, transparent 100%);
+  }
+  .xmas-flake {
+    position: absolute;
+    top: -8%;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+    font-size: 1.9rem;
+    line-height: 1;
+    opacity: 0.9;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+    animation: xmas-fall 11s linear infinite, xmas-sway 3s ease-in-out infinite;
+  }
+  .xmas-flake:nth-child(1) { left: 4%; animation-delay: 0s, 0s; }
+  .xmas-flake:nth-child(2) { left: 12%; animation-delay: 3s, 1s; font-size: 1.4rem; }
+  .xmas-flake:nth-child(3) { left: 21%; animation-delay: 7s, 0.5s; }
+  .xmas-flake:nth-child(4) { left: 30%; animation-delay: 1.5s, 2s; font-size: 1.2rem; }
+  .xmas-flake:nth-child(5) { left: 39%; animation-delay: 9s, 1.5s; }
+  .xmas-flake:nth-child(6) { left: 48%; animation-delay: 5s, 0s; font-size: 1.5rem; }
+  .xmas-flake:nth-child(7) { left: 57%; animation-delay: 2.5s, 2.5s; }
+  .xmas-flake:nth-child(8) { left: 66%; animation-delay: 8s, 1s; font-size: 1.2rem; }
+  .xmas-flake:nth-child(9) { left: 74%; animation-delay: 4s, 0.5s; }
+  .xmas-flake:nth-child(10) { left: 82%; animation-delay: 6s, 2s; font-size: 1.4rem; }
+  .xmas-flake:nth-child(11) { left: 90%; animation-delay: 1s, 1.5s; }
+  .xmas-flake:nth-child(12) { left: 96%; animation-delay: 10s, 0s; font-size: 1.2rem; }
+  @keyframes xmas-fall {
+    from { top: -8%; }
+    to { top: 100%; }
+  }
+  @keyframes xmas-sway {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(40px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .xmas-flake {
+      animation: none;
+      top: auto;
+    }
+    .xmas-flake:nth-child(odd) { top: 12%; }
+    .xmas-flake:nth-child(even) { top: 38%; }
   }
 
   /* ---------- 3D tilt ---------- */

@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-snowflake",
+    title: "Invoice: a new snowy Christmas-card look",
+    date: "2026-12-14",
+    body: "The invoice has a new look: a red frame with a gold line, red titles, a teal table header and a red Balance Due bar, on a night sky with falling snow. Everything on it is the same as before. Printing and Save as Image use the new look too.",
+  },
+  {
     icon: "fa-user-lock",
     title: "Web Design & MultiMedia is its own account",
     business: "web",

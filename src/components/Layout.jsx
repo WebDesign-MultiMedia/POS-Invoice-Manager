@@ -25,11 +25,14 @@ function LogoutButton() {
 
 // Shared page chrome: the floating decorative blobs + the centered <main>
 // wrapper repeated (with only colors/spacing varying) across all 4 pages.
-export default function Layout({ blobs = [], children, mainClassName = "" }) {
+// backdrop: an optional full-page background layer (e.g. the invoice's
+// snowy night sky), drawn under the page like the blobs.
+export default function Layout({ blobs = [], backdrop = null, children, mainClassName = "" }) {
   return (
     <>
       <ThemeToggle />
       <LogoutButton />
+      {backdrop}
       {blobs.map((cls, i) => (
         <div key={i} className={`blob ${cls}`} aria-hidden="true"></div>
       ))}
