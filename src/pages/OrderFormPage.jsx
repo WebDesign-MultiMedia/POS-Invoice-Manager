@@ -5,7 +5,7 @@ import Layout, { PageHeader } from "../components/Layout.jsx";
 import TiltCard from "../components/TiltCard.jsx";
 import { SiteNav } from "../components/NavFab.jsx";
 import { deleteOrder, fetchAllOrders, fetchDeletedOrders, restoreOrder, submitOrder, updateOrder } from "../api/sheetdb.js";
-import { getCurrentDateTime, getTotalQuantity, formatDate, formatLongDate, formatMoney, time12Hour, toDateInput, toNumber, toTimeInput } from "../lib/format.js";
+import { getCurrentDateTime, getTotalQuantity, formatQty, formatDate, formatLongDate, formatMoney, time12Hour, toDateInput, toNumber, toTimeInput } from "../lib/format.js";
 import { HOLIDAY_OPTIONS, ORDER_TYPES, PAYMENT_OPTIONS, REGULAR_ORDER, isCatering, isSetupCatering, orderDay, orderHoliday } from "../lib/orderOptions.js";
 import { findSubmittedOrder, ordersNewestFirst } from "../lib/recentOrder.js";
 import { getBrand } from "../lib/brand.js";
@@ -528,11 +528,14 @@ export default function OrderFormPage() {
             name="Items"
             id="Items"
             rows="3"
-            placeholder="Customer order"
+            placeholder={"Customer order, one per line\ne.g. 2x Tacos\n1/2x Arroz (half tray)"}
             className={`${fieldClass(form.Items, validated)} resize-none`}
             value={form.Items}
             onChange={setField("Items")}
           ></textarea>
+          <p className="mt-1 text-xs text-brand-navydeep/70">
+            Put the quantity first with an x: <span className="font-semibold">2x Tacos</span>. Half tray: <span className="font-semibold">1/2x Arroz</span>.
+          </p>
         </div>
 
         <div className="field-group mb-8">
@@ -724,7 +727,7 @@ function RecentOrderRow({ order, editing, onEdit, onDelete }) {
           {order.Date ? `Made ${[formatLongDate(order.Date), order.Time].filter(Boolean).join(" at ")} · ` : ""}
           {orderDay(order) ? `Due ${formatLongDate(orderDay(order))}` : "No due date"}
           {order.PickupDelivery ? ` · ${order.PickupDelivery}` : ""}
-          {items ? ` · ${items} item${items === 1 ? "" : "s"}` : ""}
+          {items ? ` · ${formatQty(items)} item${items === 1 ? "" : "s"}` : ""}
           {order.Cost !== undefined && order.Cost !== "" ? ` · ${formatMoney(toNumber(order.Cost))}` : ""}
         </p>
       </div>

@@ -10,6 +10,7 @@ import {
   parseStoredDate,
   splitItems,
   getTotalQuantity,
+  formatQty,
   escapeRegex,
 } from "../src/lib/format.js";
 
@@ -99,6 +100,25 @@ describe("invoice items", () => {
       { qty: 1, text: "Carnitas" },
       { qty: 3, text: "Tacos, extra salsa" },
     ]);
+  });
+
+  it("reads half trays and other fractions", () => {
+    expect(splitItems("1/2x Arroz\n½x Frijoles\n1 1/2x Pollo\n1.5x Chivo\n1/2 lbs Carnitas")).toEqual([
+      { qty: 0.5, text: "Arroz" },
+      { qty: 0.5, text: "Frijoles" },
+      { qty: 1.5, text: "Pollo" },
+      { qty: 1.5, text: "Chivo" },
+      { qty: 1, text: "1/2 lbs Carnitas" },
+    ]);
+    expect(getTotalQuantity("2x Tacos, 1/2x Arroz")).toBe(2.5);
+  });
+
+  it("shows quantities as fractions", () => {
+    expect(formatQty(2)).toBe("2");
+    expect(formatQty(0.5)).toBe("1/2");
+    expect(formatQty(1.5)).toBe("1 1/2");
+    expect(formatQty(0.25)).toBe("1/4");
+    expect(formatQty(0.75)).toBe("3/4");
   });
 
   it("totals the quantity, defaulting to 1", () => {

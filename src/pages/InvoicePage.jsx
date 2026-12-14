@@ -5,7 +5,7 @@ import html2canvas from "html2canvas";
 import Layout from "../components/Layout.jsx";
 import { SiteNav } from "../components/NavFab.jsx";
 import { getInvoiceById, getCardPaymentsForInvoice, getShareToken, getSharedInvoice } from "../api/sheetdb.js";
-import { toNumber, formatMoney, formatLongDate, splitItems } from "../lib/format.js";
+import { toNumber, formatMoney, formatLongDate, splitItems, formatQty } from "../lib/format.js";
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
@@ -403,7 +403,7 @@ export default function InvoicePage() {
               {invoice &&
                 (itemList.length > 0 ? itemList : [{ qty: invoice.Quantity || 1, text: "" }]).map((item, i, rows) => (
                   <tr key={i}>
-                    <td className={`pl-1.5 sm:pl-3 pr-1 align-top print:pl-[1.707cqw] print:pr-[0.569cqw] ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : "pt-0.5 print:pt-[0.2845cqw]"} ${i === rows.length - 1 ? "pb-4 print:pb-[2.276cqw]" : ""}`}>{item.qty}</td>
+                    <td className={`pl-1.5 sm:pl-3 pr-1 align-top print:pl-[1.707cqw] print:pr-[0.569cqw] ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : "pt-0.5 print:pt-[0.2845cqw]"} ${i === rows.length - 1 ? "pb-4 print:pb-[2.276cqw]" : ""}`}>{formatQty(item.qty)}</td>
                     <td
                       className={`px-2 align-top border-x-[0.5px] border-black print:px-[1.138cqw] ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : "pt-0.5 print:pt-[0.2845cqw]"} ${i === rows.length - 1 ? "pb-4 print:pb-[2.276cqw]" : ""}`}
                     >

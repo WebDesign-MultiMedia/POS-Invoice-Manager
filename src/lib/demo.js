@@ -135,7 +135,7 @@ function seed() {
     ["Sam Patel", "555-0103", "7 Birch Rd", "Catering - Drop-off", "20x Chicken Wrap, 10x Garden Salad, 2x Lemonade pitcher", "290.00", "100", "Zelle", 2, "9:30 AM", "Office lunch — deliver by noon"],
     ["Taylor Brooks", "555-0104", "301 Pine Ln", "Delivery", "3x Soup of the Day, 3x Coffee", "22.50", "0", "Cash", 3, "6:05 PM", ""],
     ["Morgan Diaz", "555-0105", "55 Cedar Ct", "Pick-up", "1x Classic Burger, 1x Fries, 1x Iced Tea", "18.00", "0", "Cash", 5, "1:20 PM", ""],
-    ["Casey Nguyen", "555-0106", "9 Elm St", "Catering - Setup & pickup later", "15x Classic Burger, 15x Fries", "225.00", "75", "Zelle", 8, "10:00 AM", "Birthday party"],
+    ["Casey Nguyen", "555-0106", "9 Elm St", "Catering - Setup & pickup later", "15x Classic Burger, 15x Fries, 1/2x Garden Salad tray, 1 1/2x Mac & Cheese tray", "290.00", "75", "Zelle", 8, "10:00 AM", "Birthday party — half tray of salad"],
     ["Riley Chen", "555-0107", "160 Willow Way", "Delivery", "2x Chicken Wrap, 2x Soup of the Day", "29.00", "0", "Cash", 12, "7:45 PM", ""],
     ["Jamie Owens", "555-0108", "22 Spruce Dr", "Pick-up", "4x Coffee, 2x Garden Salad", "26.00", "0", "Zelle", 18, "8:10 AM", ""],
     ["Avery Scott", "555-0109", "81 Aspen Blvd", "Delivery", "1x Veggie Burger, 1x Fries, 1x Lemonade", "17.50", "5", "Cash", 25, "5:30 PM", ""],

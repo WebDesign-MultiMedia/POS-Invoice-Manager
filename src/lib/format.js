@@ -78,7 +78,41 @@ export function escapeRegex(str) {
 // leading bullet/dash marker and trailing comma so they aren't duplicated.
 // A leading "Nx" (e.g. "2x Ensalada de frutas") is a quantity multiplier,
 // not part of the item name, so it's parsed out into `qty` and stripped
-// from `text`; items without a prefix default to qty 1.
+// from `text`; items without a prefix default to qty 1. Half trays and other
+// fractions work too: "1/2x Arroz", "½x Arroz", "1 1/2x Arroz", "1.5x Arroz"
+// (qty 0.5 / 1.5; show it with formatQty). The "x" is required, so old rows
+// like "1/2 lbs Chivo" keep reading as one item named "1/2 lbs Chivo".
+const QTY_PREFIX = /^(\d+\s+\d+\/\d+|\d+\/\d+|\d*[½¼¾]|\d+(?:\.\d+)?|\.\d+)\s*[xX]\s*(.+)$/;
+const UNICODE_FRACTIONS = { "½": 0.5, "¼": 0.25, "¾": 0.75 };
+
+function parseQty(raw) {
+  const str = raw.trim();
+  const mixed = str.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+  const frac = str.match(/^(\d+)\/(\d+)$/);
+  if (frac) return Number(frac[1]) / Number(frac[2]);
+  const uni = str.match(/^(\d*)([½¼¾])$/);
+  if (uni) return Number(uni[1] || 0) + UNICODE_FRACTIONS[uni[2]];
+  return Number(str);
+}
+
+// A quantity for showing: 2 -> "2", 0.5 -> "1/2", 1.5 -> "1 1/2",
+// 0.25 -> "1/4", 0.75 -> "3/4", 1/3 -> "1/3"; anything else as a short decimal.
+export function formatQty(qty) {
+  const n = Number(qty);
+  if (!Number.isFinite(n)) return String(qty ?? "");
+  const whole = Math.floor(n + 1e-9);
+  const rest = n - whole;
+  if (rest < 1e-6) return String(whole);
+  for (const d of [2, 3, 4]) {
+    const top = Math.round(rest * d);
+    if (top > 0 && top < d && Math.abs(rest - top / d) < 1e-6) {
+      const fraction = `${top}/${d}`;
+      return whole ? `${whole} ${fraction}` : fraction;
+    }
+  }
+  return String(Math.round(n * 100) / 100);
+}
 export function splitItems(itemsStr) {
   if (!itemsStr) return [];
   const str = String(itemsStr);
@@ -87,8 +121,9 @@ export function splitItems(itemsStr) {
     .map((item) => item.trim().replace(/^[•\-*]+\s*/, "").replace(/,\s*$/, ""))
     .filter(Boolean)
     .map((item) => {
-      const match = item.match(/^(\d+)\s*[xX]\s*(.+)$/);
-      return match ? { qty: Number(match[1]), text: match[2].trim() } : { qty: 1, text: item };
+      const match = item.match(QTY_PREFIX);
+      const qty = match ? parseQty(match[1]) : NaN;
+      return qty > 0 ? { qty, text: match[2].trim() } : { qty: 1, text: item };
     });
 }
 
@@ -98,7 +133,7 @@ export function splitItems(itemsStr) {
 export function getTotalQuantity(itemsStr) {
   const items = splitItems(itemsStr);
   const total = items.reduce((sum, item) => sum + item.qty, 0);
-  return total || 1;
+  return Math.round(total * 100) / 100 || 1;
 }
 
 // The reverse of time12Hour: a saved "2:30 PM" back to the "14:30" a time

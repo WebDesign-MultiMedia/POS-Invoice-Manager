@@ -15,6 +15,12 @@ export const UPDATES = [
     body: "Web Design & MultiMedia and the restaurant are now fully separate. This login opens only Web Design, and What's New shows only Web Design updates. The restaurant's login no longer shows the Web Design page, its button or its updates.",
   },
   {
+    icon: "fa-utensils",
+    title: "Orders: half trays in Items",
+    date: "2026-12-14",
+    body: "In an order's Items, type 1/2x before a dish for a half tray, like 1/2x Arroz. 1 1/2x works too. The invoice Qty column shows 1/2, and the order totals count it as half.",
+  },
+  {
     icon: "fa-phone-slash",
     title: "Web Design: a tab for no answer + no website",
     business: "web",
