@@ -91,6 +91,7 @@ export const INVOICE_TEXT = {
     smsOptional: "(opcional).",
     demoNote: "Gracias por probar la demo: esta factura es de un negocio inventado.",
     viewOnly: (name) => `Solo lectura • pida a ${name} cualquier cambio`,
+    printing: "Preparando la factura para imprimir…",
   },
   en: {
     receipt: "Receipt #",
@@ -122,5 +123,6 @@ export const INVOICE_TEXT = {
     smsOptional: "(optional).",
     demoNote: "Thanks for trying the demo — this invoice belongs to a made-up business.",
     viewOnly: (name) => `View only • ask ${name} for any changes`,
+    printing: "Getting the invoice ready to print…",
   },
 };

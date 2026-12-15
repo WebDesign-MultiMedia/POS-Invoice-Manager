@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-print",
+    title: "Print: red to every edge, on normal paper",
+    date: "2026-12-15",
+    body: "The Print button now gets the invoice ready as letter-size pages with the Christmas design, red right to the edges, page breaks between lines (never through one). On a computer the print window opens by itself; on iPhone the pages open, then tap Share and Print.",
+  },
+  {
     icon: "fa-file-pdf",
     title: "Save PDF: the Christmas invoice, red to every edge",
     date: "2026-12-15",

@@ -1,6 +1,8 @@
-// "Save PDF" on the invoice page: one tall PDF page with the Christmas look
-// red to every edge. iPhone printing always adds white margins the page
-// can't remove, so the app draws the PDF itself instead:
+// "Save PDF" and "Print" on the invoice page. iPhone printing always adds
+// white margins the page can't remove, so the app draws the PDF itself,
+// Christmas red to every edge. Save PDF makes one tall page; Print makes
+// letter-size pages (8.5 x 11) that break between lines, and opens them
+// ready to print. Each is drawn as:
 //   - a Christmas-red background with snow,
 //   - a band on top with the moon, Santa's sleigh and the snowy town with
 //     Santa's truck (copied from the drawings on the page),
@@ -103,23 +105,9 @@ function drawMoon(ctx, cx, cy, r) {
   }
 }
 
-// cardCanvas: the invoice card already captured (html2canvas, at SCALE).
-// sky: the page's Christmas backdrop element (for the drawings).
-// Returns the finished picture as a canvas.
-export async function composeChristmasPage(cardCanvas, sky) {
-  const side = SIDE * SCALE;
-  const band = BAND * SCALE;
-  const bottom = BOTTOM * SCALE;
-  const w = cardCanvas.width + side * 2;
-  const h = band + cardCanvas.height + bottom;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-
-  ctx.fillStyle = RED;
-  ctx.fillRect(0, 0, w, h);
-  drawSnow(ctx, w, h);
+// The band above the invoice: the moon, the snowy town (its stretch
+// repeated across), Santa's sleigh top right and his truck on the street.
+async function drawScene(ctx, sky, w, band, side) {
   drawMoon(ctx, w / 2, band * 0.36, band * 0.3);
 
   const [tile, truck, sleigh] = await Promise.all([
@@ -148,6 +136,26 @@ export async function composeChristmasPage(cardCanvas, sky) {
     ctx.drawImage(truck.image, 0, 0, tw, th);
     ctx.restore();
   }
+}
+
+// cardCanvas: the invoice card already captured (html2canvas, at SCALE).
+// sky: the page's Christmas backdrop element (for the drawings).
+// Returns the finished picture as a canvas.
+export async function composeChristmasPage(cardCanvas, sky) {
+  const side = SIDE * SCALE;
+  const band = BAND * SCALE;
+  const bottom = BOTTOM * SCALE;
+  const w = cardCanvas.width + side * 2;
+  const h = band + cardCanvas.height + bottom;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = RED;
+  ctx.fillRect(0, 0, w, h);
+  drawSnow(ctx, w, h);
+  await drawScene(ctx, sky, w, band, side);
 
   ctx.drawImage(cardCanvas, side, band);
   return canvas;
@@ -162,6 +170,54 @@ export async function savePdf(canvas, fileName) {
   const pdf = new jsPDF({ unit: "pt", format: [wPt, hPt], orientation: wPt > hPt ? "landscape" : "portrait", compress: true });
   pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, wPt, hPt);
   pdf.save(fileName);
+}
+
+// Print: letter-size pages (816 x 1056 CSS px), Christmas red to every
+// edge. Page 1 has the scene band on top; the invoice card is cut into
+// pieces at the safe spots in `breaks` (CSS px from the card's top: the
+// bottom of each item row, line of text, etc.), so no line is cut in half.
+// Returns the PDF, set to open the print window by itself where the PDF
+// viewer allows it.
+const PAGE_W = 816;
+const PAGE_H = 1056;
+const PAGE_PAD = 44; // CSS px of red above and below the card on each page
+export async function buildPrintPdf(cardCanvas, sky, breaks) {
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ unit: "pt", format: "letter", orientation: "portrait", compress: true });
+  const cardW = cardCanvas.width / SCALE;
+  const cardH = cardCanvas.height / SCALE;
+  const side = Math.max(0, (PAGE_W - cardW) / 2);
+  const safe = [...new Set(breaks.map((b) => Math.round(b)))].filter((b) => b > 0 && b < cardH).sort((x, y) => x - y);
+
+  let start = 0;
+  let page = 0;
+  while (start < cardH - 1) {
+    const top = page === 0 ? BAND : PAGE_PAD;
+    const room = PAGE_H - top - PAGE_PAD;
+    let end = Math.min(cardH, start + room);
+    if (end < cardH) {
+      // The last safe spot that fits, unless it would leave the page nearly
+      // empty (then cut at the bottom of the room).
+      const fits = safe.filter((b) => b > start + room * 0.3 && b <= start + room);
+      if (fits.length) end = fits[fits.length - 1];
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = PAGE_W * SCALE;
+    canvas.height = PAGE_H * SCALE;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = RED;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawSnow(ctx, canvas.width, canvas.height);
+    if (page === 0) await drawScene(ctx, sky, canvas.width, BAND * SCALE, side * SCALE);
+    const sliceH = (end - start) * SCALE;
+    ctx.drawImage(cardCanvas, 0, start * SCALE, cardCanvas.width, sliceH, side * SCALE, top * SCALE, cardCanvas.width, sliceH);
+    if (page > 0) pdf.addPage("letter", "portrait");
+    pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 612, 792);
+    start = end;
+    page += 1;
+  }
+  pdf.autoPrint();
+  return pdf;
 }
 
 export const PDF_SCALE = SCALE;

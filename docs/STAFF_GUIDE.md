@@ -54,7 +54,7 @@ If you see **"Paid, but not added to the sheet"**, the customer *was* charged. W
 
 From a search result, press **Generate Invoice**. Then you can:
 
-- **Print**: it always fits on one page.
+- **Print**: opens the invoice as letter-size pages with the Christmas design, red to every edge. On a computer the print window opens by itself; on iPhone tap **Share** then **Print**.
 - **Save as Image**: downloads a picture you can send.
 - **Save PDF**: downloads a one-page PDF with the Christmas design, red to every edge (no white border like iPhone printing adds).
 - **Share**: copies a **read-only link** for the customer. They can see only that one invoice and can't change it.
