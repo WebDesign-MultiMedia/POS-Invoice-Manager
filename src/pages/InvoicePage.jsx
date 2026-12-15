@@ -432,11 +432,12 @@ export default function InvoicePage() {
                     >
                       <ItemText text={item.text} />
                     </td>
-                    {i === 0 && (
-                      <td className="pl-1 sm:pr-1.5 pt-2 text-right align-top font-bold receipt-teal print:pl-[0.569cqw] print:pr-[0.8535cqw] print:pt-[1.138cqw]" rowSpan={rows.length}>
-                        {formatMoney(cost)}
-                      </td>
-                    )}
+                    {/* The total sits on the first row only (not one cell
+                        spanning every row), so a long list can break across
+                        printed pages instead of jumping whole to the next. */}
+                    <td className={`pl-1 sm:pr-1.5 text-right align-top font-bold receipt-teal print:pl-[0.569cqw] print:pr-[0.8535cqw] ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : ""}`}>
+                      {i === 0 ? formatMoney(cost) : ""}
+                    </td>
                   </tr>
                 ))}
               {!invoice && (
@@ -528,8 +529,9 @@ export default function InvoicePage() {
           )}
         </div>
       </div>
-      {/* Room under the invoice so the snowy town behind it shows. */}
-      <div className="xmas-town-room no-print" aria-hidden="true"></div>
+      {/* Room under the invoice so the snowy town behind it shows (on
+          screen and on the last printed page). */}
+      <div className="xmas-town-room" aria-hidden="true"></div>
     </Layout>
   );
 }

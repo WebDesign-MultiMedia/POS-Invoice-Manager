@@ -3,7 +3,8 @@
 // a snowy town scrolling by with Santa's red truck driving along the bottom, rows of dark red pine
 // trees, falling snow and a snowy ground. Drawn here in SVG (no outside
 // pictures). Absolute, never fixed (fixed layers made iPhone scrolling snap
-// back), clipped so it never adds scrolling, hidden when printing.
+// back), clipped so it never adds scrolling. It prints too, standing still
+// (see the @media print rules for .xmas-* in index.css).
 // Palette: night red #a22532 / #8a0c1d, tree reds #6f0a18 / #520711,
 // teal #0e4452, gold #e7961e.
 
@@ -23,13 +24,15 @@ const FLAKES = Array.from({ length: 48 }, (_, i) => {
     // of snow straight away instead of all of it starting at the top.
     animation: `xmas-fall ${duration}s linear ${-((i * 0.754878) % 1) * duration}s infinite, xmas-sway ${3 + (i % 3)}s ease-in-out ${-(i % 4)}s infinite`,
     opacity: 0.55 + ((i * 0.29) % 1) * 0.45,
+    // Where it sits when printed (paper doesn't move): spread top to bottom.
+    printTop: `${((i * 0.754878 + 0.13) % 1) * 96}%`,
   };
 });
 
 // logo: the restaurant's logo, painted on Santa's truck (null in the demo).
 export default function ChristmasNight({ logo = null }) {
   return (
-    <div className="xmas-sky no-print" aria-hidden="true">
+    <div className="xmas-sky" aria-hidden="true">
       <div className="xmas-moon">
         <span className="xmas-crater" style={{ left: "22%", top: "58%", width: "26%", height: "13%" }}></span>
         <span className="xmas-crater" style={{ left: "55%", top: "70%", width: "18%", height: "9%" }}></span>
@@ -44,7 +47,7 @@ export default function ChristmasNight({ logo = null }) {
       <div className="xmas-snow xmas-snow-2"></div>
       <div className="xmas-snow xmas-snow-3"></div>
       {FLAKES.map((f, i) => (
-        <span key={i} className="xmas-flake" style={{ left: f.left, fontSize: f.size, animation: f.animation, opacity: f.opacity }}>
+        <span key={i} className="xmas-flake" style={{ left: f.left, fontSize: f.size, animation: f.animation, opacity: f.opacity, "--print-top": f.printTop }}>
           {f.shape}
         </span>
       ))}
