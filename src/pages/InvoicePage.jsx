@@ -336,7 +336,7 @@ export default function InvoicePage() {
         </p>
       )}
       {isShareView && invoice && (
-        <TextMeInvoice invoiceId={preselectedId} token={shareToken} lang={lang} brandName={brand.demo ? brand.name : "Buffet Lucia’s Fiesta Mexicana"} className="no-print mb-2" />
+        <TextMeInvoice invoiceId={preselectedId} token={shareToken} lang={lang} brandName={brand.demo ? brand.name : "Buffet Lucia’s Fiesta Mexicana"} className="paper-card xmas-paper no-print p-4 mb-3 w-full max-w-[368px] sm:max-w-md" />
       )}
 
       {/* EN/ES: always opens in Spanish (also on the customer's link). */}

@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-mobile-screen",
+    title: "Text the invoice: type a phone number",
+    date: "2026-12-15",
+    body: "On the customer's pay link and invoice link, Enviar la factura por texto now has a phone box: the customer types their own number (or anyone's) and taps Enviar, and their Messages opens with that number and the invoice link filled in. They just press Send.",
+  },
+  {
     icon: "fa-comment-sms",
     title: "Customers can text themselves the invoice",
     date: "2026-12-15",
