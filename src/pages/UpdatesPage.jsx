@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-language",
+    title: "Invoice in Spanish or English",
+    date: "2026-12-15",
+    body: "The invoice now has an ES / EN switch above it. It always opens in Spanish; tap EN to show it in English. Everything on it changes: labels, dates, order type, holiday, terms and the texts sign-up. Printing, Save as Image and the customer's link use whichever language is showing.",
+  },
+  {
     icon: "fa-snowflake",
     title: "Invoice: more snow, and the town comes alive",
     date: "2026-12-15",

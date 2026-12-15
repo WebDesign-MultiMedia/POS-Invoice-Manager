@@ -67,6 +67,9 @@ Products. If a save fails because a tab or column is missing, tell the owner wha
 - Keep `overflow-x: hidden` on BOTH `html` and `body` — removing the html one broke iPhone.
 - Native date/time inputs: give them their own full-width row on phones; don't put them side by side.
 - Native controls need `color-scheme` set per theme or their text is invisible.
+- Invoice words live in `src/lib/invoiceText.js` (Spanish + English, plus order types,
+  holidays and dates). The invoice always opens in Spanish; the EN/ES switch is per visit,
+  never saved. Any new invoice text needs both languages.
 - Invoice: one `<tr>` per item (keeps Qty/Description aligned); card is `max-w-3xl` so the
   header doesn't wrap; html2canvas capture width is 900.
 - Print CSS turns off all animations (otherwise the invoice prints blank). New entrance
