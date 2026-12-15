@@ -172,22 +172,41 @@ export async function savePdf(canvas, fileName) {
   pdf.save(fileName);
 }
 
+// Where to end a printed page's piece of the invoice: the lowest spot
+// between `min` and `limit` that cuts through nothing in `zones` ({ top,
+// bottom } in CSS px; every line of text and picture, and with keep: true
+// whole item rows and kept-together blocks). It tries, in order: cutting
+// through nothing; then letting a kept block split between its lines (when
+// it's taller than the room); then, only if a single line or picture is
+// taller than the room, cutting at the limit.
+export function pickCut(zones, min, limit) {
+  const tryZones = (list) => {
+    const spots = new Set([limit]);
+    for (const z of list) {
+      spots.add(Math.ceil(z.bottom));
+      spots.add(Math.floor(z.top));
+    }
+    const ordered = [...spots].filter((y) => y > min && y <= limit).sort((a, b) => b - a);
+    return ordered.find((y) => !list.some((z) => z.top < y - 0.5 && z.bottom > y + 0.5));
+  };
+  return tryZones(zones) ?? tryZones(zones.filter((z) => !z.keep)) ?? limit;
+}
+
 // Print: letter-size pages (816 x 1056 CSS px), Christmas red to every
 // edge. Page 1 has the scene band on top; the invoice card is cut into
-// pieces at the safe spots in `breaks` (CSS px from the card's top: the
-// bottom of each item row, line of text, etc.), so no line is cut in half.
+// pieces only in the gaps between lines, pictures and item rows (pickCut),
+// so nothing is ever split across two pages.
 // Returns the PDF, set to open the print window by itself where the PDF
 // viewer allows it.
 const PAGE_W = 816;
 const PAGE_H = 1056;
 const PAGE_PAD = 44; // CSS px of red above and below the card on each page
-export async function buildPrintPdf(cardCanvas, sky, breaks) {
+export async function buildPrintPdf(cardCanvas, sky, zones) {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ unit: "pt", format: "letter", orientation: "portrait", compress: true });
   const cardW = cardCanvas.width / SCALE;
   const cardH = cardCanvas.height / SCALE;
   const side = Math.max(0, (PAGE_W - cardW) / 2);
-  const safe = [...new Set(breaks.map((b) => Math.round(b)))].filter((b) => b > 0 && b < cardH).sort((x, y) => x - y);
 
   let start = 0;
   let page = 0;
@@ -195,12 +214,7 @@ export async function buildPrintPdf(cardCanvas, sky, breaks) {
     const top = page === 0 ? BAND : PAGE_PAD;
     const room = PAGE_H - top - PAGE_PAD;
     let end = Math.min(cardH, start + room);
-    if (end < cardH) {
-      // The last safe spot that fits, unless it would leave the page nearly
-      // empty (then cut at the bottom of the room).
-      const fits = safe.filter((b) => b > start + room * 0.3 && b <= start + room);
-      if (fits.length) end = fits[fits.length - 1];
-    }
+    if (end < cardH) end = pickCut(zones, start + 1, start + room);
     const canvas = document.createElement("canvas");
     canvas.width = PAGE_W * SCALE;
     canvas.height = PAGE_H * SCALE;
