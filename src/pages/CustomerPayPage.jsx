@@ -6,6 +6,7 @@ import ChristmasNight from "../components/ChristmasNight.jsx";
 import CardPaymentForm from "../components/CardPaymentForm.jsx";
 import DemoCardForm from "../components/DemoCardForm.jsx";
 import CardPrices from "../components/CardPrices.jsx";
+import TextMeInvoice from "../components/TextMeInvoice.jsx";
 import { getSharedInvoice, recordCardPayment } from "../api/sheetdb.js";
 import { formatMoney, formatCardLabel, getCurrentDateTime } from "../lib/format.js";
 import { getStripe } from "../lib/stripeClient.js";
@@ -204,6 +205,8 @@ export default function CustomerPayPage() {
               )}
             </>
           )}
+          {/* Always there once the order is loaded (and after paying). */}
+          {invoice && <TextMeInvoice invoiceId={id} token={token} lang={lang} brandName={brand.demo ? brand.name : "Buffet Lucia’s Fiesta Mexicana"} className="w-full" outline />}
         </section>
       </div>
       {/* Room at the bottom so the snowy town behind the page shows. */}

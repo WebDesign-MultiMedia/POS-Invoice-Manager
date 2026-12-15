@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-comment-sms",
+    title: "Customers can text themselves the invoice",
+    date: "2026-12-15",
+    body: "The customer's pay link and invoice link now have Enviarme la factura por texto (Text me the invoice). It opens the customer's own Messages with the invoice link ready, so they can send it to themselves. Free: nothing goes through your texting account.",
+  },
+  {
     icon: "fa-piggy-bank",
     title: "Deposits on the pay link",
     date: "2026-12-15",
