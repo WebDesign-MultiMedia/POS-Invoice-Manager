@@ -59,7 +59,8 @@ function IceTree({ x, h }) {
 // Santa at the wheel of a red pickup with a Christmas tree in the back.
 // Drawn facing left with its front bumper at (0, 0) on the ground; the
 // page flips it to drive right.
-function SantaTruck() {
+// logo: the restaurant's logo on the truck's door, below Santa (or nothing).
+function SantaTruck({ logo }) {
   return (
     <g>
       <ellipse cx="88" cy="10" rx="96" ry="7" fill="#0b3a46" opacity="0.18" />
@@ -82,7 +83,14 @@ function SantaTruck() {
       <rect x="74" y="-48" width="16" height="6" fill="#e3262f" />
       {/* body: hood, cab, bed */}
       <path d="M0 -14 C0 -30 6 -46 24 -46 H96 V-44 H186 C192 -44 194 -40 194 -34 V-14 C194 -8 190 -6 184 -6 H8 C3 -6 0 -9 0 -14 Z" fill="#e3262f" />
-      <path d="M96 -44 V-10 M100 -34 H186" stroke="#c41d26" strokeWidth="2.5" />
+      <path d="M96 -44 V-10" stroke="#c41d26" strokeWidth="2.5" />
+      <path d="M100 -34 H186" stroke="#c41d26" strokeWidth="2.5" />
+      {logo && (
+        // On the door, just below Santa. The truck is drawn facing left and
+        // flipped on the page, so the logo is flipped back here to read the
+        // right way round.
+        <image href={logo} x="49" y="-47" width="54" height="41" preserveAspectRatio="xMidYMid meet" transform="translate(152 0) scale(-1 1)" />
+      )}
       <rect x="-3" y="-16" width="12" height="7" rx="2" fill="#d9d9d9" />
       <rect x="2" y="-36" width="8" height="6" rx="2" fill="#f8d66a" />
       <rect x="186" y="-34" width="7" height="8" rx="1.5" fill="#f2a03a" />
@@ -117,7 +125,9 @@ function TownTile() {
   );
 }
 
-export default function ChristmasTown({ className = "" }) {
+// logo: the restaurant's logo for the truck (a picture path), or nothing
+// (the demo never shows the real logo).
+export default function ChristmasTown({ className = "", logo = null }) {
   return (
     <div className={className} aria-hidden="true">
       <div className="xmas-town-track">
@@ -127,7 +137,7 @@ export default function ChristmasTown({ className = "" }) {
       </div>
       <div className="xmas-truck">
         <svg viewBox="-10 -100 215 118" className="xmas-truck-art">
-          <SantaTruck />
+          <SantaTruck logo={logo} />
         </svg>
       </div>
     </div>
