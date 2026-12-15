@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_INVOICE_LANG, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn } from "../src/lib/invoiceText.js";
+import { HOLIDAY_OPTIONS, ORDER_TYPES, REGULAR_ORDER } from "../src/lib/orderOptions.js";
+
+describe("invoice in Spanish and English", () => {
+  it("always opens in Spanish", () => {
+    expect(DEFAULT_INVOICE_LANG).toBe("es");
+  });
+
+  it("both languages have every line", () => {
+    expect(Object.keys(INVOICE_TEXT.es).sort()).toEqual(Object.keys(INVOICE_TEXT.en).sort());
+  });
+
+  it("dates read naturally in each language", () => {
+    expect(invoiceDate("11/15/2026", "es")).toBe("15 de noviembre de 2026");
+    expect(invoiceDate("01/05/2027", "en")).toBe("January 5, 2027");
+    expect(invoiceDate("TBD", "es")).toBe("TBD");
+    expect(invoiceDate("", "es")).toBe("");
+  });
+
+  it("every order type and holiday on the form has Spanish", () => {
+    for (const type of ORDER_TYPES) expect(orderTypeIn(type, "es")).not.toBe(type);
+    for (const h of HOLIDAY_OPTIONS.filter((h) => h !== REGULAR_ORDER)) expect(holidayIn(h, "es")).toBeTruthy();
+    expect(holidayIn("Christmas Eve", "es")).toBe("Nochebuena");
+    expect(orderTypeIn("Pick-up", "es")).toBe("Para recoger");
+  });
+
+  it("English and unknown values stay as saved", () => {
+    expect(orderTypeIn("Pick-up", "en")).toBe("Pick-up");
+    expect(orderTypeIn("Something else", "es")).toBe("Something else");
+    expect(holidayIn("My party", "es")).toBe("My party");
+  });
+});

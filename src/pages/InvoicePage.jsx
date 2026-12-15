@@ -5,7 +5,8 @@ import html2canvas from "html2canvas";
 import Layout from "../components/Layout.jsx";
 import { SiteNav } from "../components/NavFab.jsx";
 import { getInvoiceById, getCardPaymentsForInvoice, getShareToken, getSharedInvoice } from "../api/sheetdb.js";
-import { toNumber, formatMoney, formatLongDate, splitItems, formatQty } from "../lib/format.js";
+import { toNumber, formatMoney, splitItems, formatQty } from "../lib/format.js";
+import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn } from "../lib/invoiceText.js";
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
@@ -25,6 +26,9 @@ export default function InvoicePage() {
   const [popupValue, setPopupValue] = useState("");
   // Shown in place of a blank invoice when a customer's link can't load.
   const [loadError, setLoadError] = useState("");
+  // The invoice's language: always Spanish when the page opens; the EN/ES
+  // switch changes it for this visit only (it isn't remembered).
+  const [lang, setLang] = useState(DEFAULT_INVOICE_LANG);
 
   const wrapRef = useRef(null);
   const cardRef = useRef(null);
@@ -216,8 +220,7 @@ export default function InvoicePage() {
   // fee was paid on top and never counts toward the order (lib/totals.js).
   const { cost, deposit, hasDeposit, balanceDue: totalDue } = invoiceBalance(invoice, cardPayments);
   const hasPayments = hasDeposit || cardPayments.length > 0;
-  // English for now; INVOICE_TEXT.es keeps the Spanish (Figma 42:10) for later.
-  const t = INVOICE_TEXT.en;
+  const t = INVOICE_TEXT[lang];
 
   return (
     <Layout backdrop={<ChristmasNight />}>
@@ -239,9 +242,24 @@ export default function InvoicePage() {
       )}
       {isShareView && (
         <p className="no-print text-xs uppercase tracking-widest text-white/85 mb-6">
-          <i className="fa-solid fa-lock"></i> View only &bull; ask {brand.name} for any changes
+          <i className="fa-solid fa-lock"></i> {t.viewOnly(brand.name)}
         </p>
       )}
+
+      {/* EN/ES: always opens in Spanish (also on the customer's link). */}
+      <div role="group" aria-label="Idioma / Language" className="no-print flex justify-center gap-1 p-1 mt-3 mb-4 rounded-full bg-white/90 shadow-depth-md">
+        {INVOICE_LANGS.map((code) => (
+          <button
+            key={code}
+            type="button"
+            onClick={() => setLang(code)}
+            aria-pressed={lang === code}
+            className={`min-w-[3.25rem] px-4 py-1.5 rounded-full text-sm font-bold tracking-wider transition-colors ${lang === code ? "bg-[#a22532] text-white" : "text-[#0e4452] hover:bg-[#0e4452]/10"}`}
+          >
+            {code.toUpperCase()}
+          </button>
+        ))}
+      </div>
 
       {loadError && (
         <p role="alert" className="no-print glass-panel w-full max-w-3xl p-4 mb-6 text-center font-semibold text-brand-error">
@@ -293,8 +311,8 @@ export default function InvoicePage() {
           >
             {[
               [t.receipt, invoice?.Id, "receipt"],
-              [t.orderType, invoice?.PickupDelivery || (invoice ? "—" : "")],
-              [t.dueDate, invoice?.DueDate ? formatLongDate(invoice.DueDate) : invoice ? "—" : ""],
+              [t.orderType, orderTypeIn(invoice?.PickupDelivery, lang) || (invoice ? "—" : "")],
+              [t.dueDate, invoice?.DueDate ? invoiceDate(invoice.DueDate, lang) : invoice ? "—" : ""],
               [t.time, invoice?.DueTime || (invoice ? "—" : "")],
             ].map(([label, value, key]) => (
               <div key={label} className="flex flex-col items-center">
@@ -338,7 +356,7 @@ export default function InvoicePage() {
               show nothing extra. */}
           {orderHoliday(invoice) && (
             <p className="mt-2 mx-6 sm:mx-[30px] text-center text-[11px] sm:text-[16px] font-bold uppercase receipt-accent print:mt-[1.138cqw] print:mx-[4.2674cqw] print:text-[2.276cqw]">
-              <i className="fa-solid fa-gift" aria-hidden="true"></i> {t.holidayOrder}: {orderHoliday(invoice)}
+              <i className="fa-solid fa-gift" aria-hidden="true"></i> {t.holidayOrder}: {holidayIn(orderHoliday(invoice), lang)}
             </p>
           )}
 
@@ -346,7 +364,7 @@ export default function InvoicePage() {
               sign-up QR with its text beside it (right) */}
           <div className="flex items-start gap-3 sm:gap-6 mt-2 sm:mt-3 print:gap-[3.4139cqw] print:mt-[1.707cqw]">
             <div className="flex-1 min-w-0 ml-10 sm:ml-[79px] text-[10px] sm:text-[15px] print:ml-[11.2376cqw] print:text-[2.1337cqw]">
-              <p className="font-bold receipt-accent tracking-wider">BILL TO</p>
+              <p className="font-bold uppercase receipt-accent tracking-wider">{t.billTo}</p>
               {invoice?.Name && (
                 <p className="flex">
                   <FitText className="font-bold">{invoice.Name}</FitText>
@@ -385,10 +403,10 @@ export default function InvoicePage() {
               >
                 <img src="/imgs/sms-signup-qrCode.png" alt="SMS specials sign-up QR code" className="w-9 h-9 sm:w-[63px] sm:h-[63px] shrink-0 print:w-[8.9616cqw] print:h-[8.9616cqw]" />
                 <span className="block w-[134px] sm:w-[256px] sm:text-center [overflow-wrap:anywhere] print:w-[36.4154cqw] print:text-center">
-                  <span className="block font-bold uppercase receipt-accent sm:text-[12px] print:text-[1.707cqw]">Get our specials by text!</span>
-                  <span className="sm:text-[11px] print:text-[1.5647cqw]">Get our weekend specials by text. </span>
-                  <span className="sm:block sm:mt-1 sm:font-bold sm:text-[13px] sm:text-[#0e4452] print:block print:mt-[0.569cqw] print:font-bold print:text-[1.8492cqw] print:text-[#0e4452]">Scan or visit </span>
-                  <span className="sm:block sm:text-[11px] print:block print:text-[1.5647cqw]">buffetluciasfiestamexicana.com/sms-consent (optional).</span>
+                  <span className="block font-bold uppercase receipt-accent sm:text-[12px] print:text-[1.707cqw]">{t.smsTitle}</span>
+                  <span className="sm:text-[11px] print:text-[1.5647cqw]">{t.smsText}</span>
+                  <span className="sm:block sm:mt-1 sm:font-bold sm:text-[13px] sm:text-[#0e4452] print:block print:mt-[0.569cqw] print:font-bold print:text-[1.8492cqw] print:text-[#0e4452]">{t.smsScan}</span>
+                  <span className="sm:block sm:text-[11px] print:block print:text-[1.5647cqw]">buffetluciasfiestamexicana.com/sms-consent {t.smsOptional}</span>
                 </span>
               </a>
             )}
@@ -455,7 +473,7 @@ export default function InvoicePage() {
                   <div key={p.PaymentIntentId || `${p.Date}-${p.Time}`} className="py-0.5 px-1.5 sm:px-3 print:py-[0.2845cqw] print:px-[1.707cqw]">
                     <div className="flex justify-between gap-2 print:gap-[1.138cqw]">
                       <span>
-                        {p.Funding === "debit" ? t.debitPayment : t.creditPayment}{p.Card ? ` (${p.Card})` : ""} · {formatLongDate(p.Date)}
+                        {p.Funding === "debit" ? t.debitPayment : t.creditPayment}{p.Card ? ` (${p.Card})` : ""} · {invoiceDate(p.Date, lang)}
                       </span>
                       <span>-{formatMoney(p.Amount)}</span>
                     </div>
@@ -480,19 +498,19 @@ export default function InvoicePage() {
             <>
               <div className="mt-5 sm:mt-7 mx-auto max-w-[294px] text-[10px] sm:text-[15px] text-center print:mt-[3.9829cqw] print:max-w-[41.8208cqw] print:text-[2.1337cqw]">
                 <p className="font-bold uppercase receipt-accent">{t.terms}</p>
-                <p>Any remaining balance is due at delivery or pick-up. Thank you for your order!</p>
+                <p>{t.termsText} {t.thanksOrder}</p>
               </div>
-              <p className="mt-8 mb-4 text-center text-[10px] sm:text-xs print:mt-[4.5519cqw] print:mb-[2.276cqw] print:text-[1.707cqw] print:leading-[1.333]">Thanks for trying the demo — this invoice belongs to a made-up business.</p>
+              <p className="mt-8 mb-4 text-center text-[10px] sm:text-xs print:mt-[4.5519cqw] print:mb-[2.276cqw] print:text-[1.707cqw] print:leading-[1.333]">{t.demoNote}</p>
             </>
           ) : (
             <div className="grid grid-cols-2 gap-x-2 justify-items-center items-start mt-5 text-[10px] text-center sm:grid-cols-[352px_minmax(0,1fr)] sm:gap-x-3 sm:-ml-2.5 sm:mt-4 sm:mb-4 sm:text-[15px] print:grid-cols-[50.0711cqw_minmax(0,1fr)] print:gap-x-[1.707cqw] print:ml-[-1.4225cqw] print:mt-[2.276cqw] print:mb-[2.276cqw] print:text-[2.1337cqw]">
               <div className="col-start-1 row-start-1 w-full max-w-[154px] sm:col-start-2 sm:max-w-[294px] print:col-start-2 print:max-w-[41.8208cqw]">
                 <p className="font-bold uppercase receipt-accent">{t.terms}</p>
-                <p>Any remaining balance is due at delivery or pick-up. Thank you for your business!</p>
+                <p>{t.termsText} {t.thanksBusiness}</p>
               </div>
               <div className="break-inside-avoid col-start-2 row-start-1 w-full max-w-[163px] flex flex-col items-center sm:row-start-2 sm:max-w-[311px] sm:mt-6 print:row-start-2 print:max-w-[44.239cqw] print:mt-[3.4139cqw]">
                 <p className="font-bold uppercase receipt-accent sm:text-[14px] print:text-[1.9915cqw]">
-                  "Small business, big thanks: your review means the world to us!"
+                  {t.review}
                 </p>
                 <a href="https://g.page/r/CRSDyjL1S-KyEBM/review" className="block mt-0.5 leading-[0] bg-[#fefdfd] sm:mt-4 sm:p-1 print:mt-[2.276cqw] print:p-[0.569cqw]">
                   <img src="/imgs/google-review-qrCode.png" alt="Google review QR code" className="w-[51px] h-[51px] sm:w-[75px] sm:h-[74px] print:w-[10.6686cqw] print:h-[10.5263cqw]" />
@@ -557,47 +575,3 @@ function FitText({ children, className = "" }) {
   );
 }
 
-// The invoice's words. English is in use for now; the Spanish set matches
-// the Figma Desktop frame (42:10) for when the invoice switches back.
-const INVOICE_TEXT = {
-  es: {
-    receipt: "Recibo #",
-    orderType: "Tipo de pedido",
-    holidayOrder: "Pedido de día festivo",
-    dueDate: "Fechas límite",
-    time: "Tiempo",
-    qty: "Qty",
-    description: "Descripción",
-    amount: "Cantidad",
-    notes: "Notas",
-    subtotal: "Total Parcial",
-    deposit: "Depósito",
-    creditPayment: "Pago con tarjeta de crédito",
-    debitPayment: "Pago con tarjeta de débito",
-    chargedWithFee: (total, fee) => `Cobrado ${total} (incluye ${fee} de cargo por tarjeta)`,
-    chargedNoFee: (total) => `Cobrado ${total} (sin cargo por tarjeta)`,
-    balanceDue: "Saldo deudor",
-    totalDue: "Saldo deudor",
-    terms: "Términos y condiciones",
-  },
-  en: {
-    receipt: "Receipt #",
-    orderType: "Order type",
-    holidayOrder: "Holiday order",
-    dueDate: "Due date",
-    time: "Time",
-    qty: "Qty",
-    description: "Description",
-    amount: "Amount",
-    notes: "Notes",
-    subtotal: "Subtotal",
-    deposit: "Deposit",
-    creditPayment: "Credit card payment",
-    debitPayment: "Debit card payment",
-    chargedWithFee: (total, fee) => `Charged ${total} (incl. ${fee} card processing fee)`,
-    chargedNoFee: (total) => `Charged ${total} (no card fee)`,
-    balanceDue: "Balance Due",
-    totalDue: "Balance Due",
-    terms: "Terms & Conditions",
-  },
-};
