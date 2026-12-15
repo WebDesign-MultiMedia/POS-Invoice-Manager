@@ -7,7 +7,7 @@ import { SiteNav } from "../components/NavFab.jsx";
 import { getInvoiceById, getCardPaymentsForInvoice, getShareToken, getSharedInvoice } from "../api/sheetdb.js";
 import { toNumber, formatMoney, splitItems, formatQty } from "../lib/format.js";
 import ItemText from "../components/ItemText.jsx";
-import { PDF_SCALE, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
+import { PDF_SCALE, buildPrintPdf, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
 import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn } from "../lib/invoiceText.js";
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
@@ -91,11 +91,41 @@ export default function InvoicePage() {
   // haven't finished loading the very first time a page prints, which prints
   // them as blank space instead of the icon — waiting on document.fonts.ready
   // avoids that race.
-  const handlePrint = () => {
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => window.print());
-    } else {
-      window.print();
+  // Print: iPhone printing always adds white margins the page can't remove,
+  // so Print makes letter-size PDF pages in the app (Christmas red to every
+  // edge, breaking between lines) and opens them ready to print. The new
+  // tab is opened right away, while the tap still counts (iPhone blocks it
+  // after waiting); if it's blocked, the PDF is downloaded instead. The
+  // browser's own print (Ctrl+P) still uses the print styles.
+  const [printing, setPrinting] = useState(false);
+  const handlePrint = async () => {
+    if (printing) return;
+    setPrinting(true);
+    const tab = window.open("", "_blank");
+    try {
+      tab?.document.write(`<title>${t.printing}</title><body style="margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#8e0f20;color:#fff;font:600 18px system-ui,sans-serif">${t.printing}</body>`);
+    } catch {
+      // A tab we can't write to still gets the PDF below.
+    }
+    try {
+      const breaks = [];
+      const cardCanvas = await captureCard({ framed: false, breaks });
+      if (!cardCanvas) {
+        tab?.close();
+        return;
+      }
+      const pdf = await buildPrintPdf(cardCanvas, document.querySelector(".xmas-sky"), breaks);
+      if (tab) {
+        tab.location.href = pdf.output("bloburl");
+      } else {
+        pdf.save(`invoice-${invoice?.Id || "order"}-print.pdf`);
+      }
+    } catch (err) {
+      tab?.close();
+      console.error("Print PDF failed:", err);
+      Swal.fire({ title: "Couldn't get the invoice ready to print", text: "Please try again.", icon: "error", theme: "dark" });
+    } finally {
+      setPrinting(false);
     }
   };
 
@@ -107,7 +137,9 @@ export default function InvoicePage() {
   // The invoice card as a picture (html2canvas). framed: the saved image's
   // teal border; without it the card's own corners stay see-through (for
   // the Save PDF page, which draws the Christmas scene around it).
-  const captureCard = async ({ framed }) => {
+  // breaks: when given, filled with the safe spots to cut the card into
+  // printed pages (CSS px from its top: the bottom of each row and line).
+  const captureCard = async ({ framed, breaks = null }) => {
     const card = cardRef.current;
     const wrap = wrapRef.current;
     if (!card || !wrap) return null;
@@ -172,6 +204,12 @@ export default function InvoicePage() {
             w.style.padding = "0";
             w.style.maxWidth = "703px";
             w.style.background = "transparent";
+          }
+          if (w && breaks) {
+            const top = w.getBoundingClientRect().top;
+            for (const el of w.querySelectorAll("tr, p, li, dl, header, img, .receipt-balance, .break-inside-avoid")) {
+              breaks.push(el.getBoundingClientRect().bottom - top + 2);
+            }
           }
         },
       });
@@ -263,8 +301,8 @@ export default function InvoicePage() {
       )}
       {!isShareView && (
         <div className="no-print flex gap-4 mb-2 flex-wrap justify-center stagger-in">
-          <button className="btn-3d" onClick={handlePrint}>
-            <i className="fa-solid fa-print"></i> Print
+          <button className="btn-3d disabled:opacity-60" onClick={handlePrint} disabled={printing}>
+            <i className="fa-solid fa-print"></i> {printing ? "Getting ready…" : "Print"}
           </button>
           <button className="btn-3d" onClick={handleDownload}>
             <i className="fa-solid fa-download"></i> Save as Image
