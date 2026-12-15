@@ -16,7 +16,7 @@ import { getTheme } from "../lib/theme.js";
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
-import { invoiceBalance, toCents } from "../lib/totals.js";
+import { depositOwed, invoiceBalance, toCents } from "../lib/totals.js";
 import CardPrices from "../components/CardPrices.jsx";
 
 // Two entry points into the same card-payment flow:
@@ -406,6 +406,14 @@ export default function PayPage() {
                     <div className="flex justify-between py-1">
                       <span className="text-brand-navydeep/80">Paid by card</span>
                       <span>−{formatMoney(invoiceTotals.cardPaid)}</span>
+                    </div>
+                  )}
+                  {toNumber(invoice?.DepositDue) > 0 && (
+                    <div className="flex justify-between py-1 text-brand-navydeep/80">
+                      <span>
+                        Deposit due {formatMoney(invoice.DepositDue)}
+                        {depositOwed(invoice, invoicePayments) > 0 ? ` · still owed ${formatMoney(depositOwed(invoice, invoicePayments))}` : " · covered"}
+                      </span>
                     </div>
                   )}
                 </div>

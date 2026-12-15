@@ -17,6 +17,17 @@ export function invoiceBalance(order, cardPayments = []) {
   return { cost, deposit, hasDeposit, cardPaid: roundCents(cardPaid), balanceDue };
 }
 
+// The deposit still owed on an order: its "Deposit due" (DepositDue, the
+// deposit asked for) less what's been paid so far (Deposit received + card
+// payments), never more than the balance. 0 when no deposit was asked for
+// or it's covered. The pay link offers this or the full balance.
+export function depositOwed(order, cardPayments = []) {
+  const asked = order ? toNumber(order.DepositDue) || 0 : 0;
+  if (asked <= 0) return 0;
+  const { deposit, cardPaid, balanceDue } = invoiceBalance(order, cardPayments);
+  return Math.min(Math.max(roundCents(asked - deposit - cardPaid), 0), balanceDue);
+}
+
 // Mix-and-match deals applied to a cart: for each deal key, how many full
 // sets were bought and how much they save. The priciest units go into the
 // sets first, so the customer always gets the better price.

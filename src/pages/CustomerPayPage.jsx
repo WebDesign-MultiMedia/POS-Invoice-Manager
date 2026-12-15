@@ -11,7 +11,7 @@ import { formatMoney, formatCardLabel, getCurrentDateTime } from "../lib/format.
 import { getStripe } from "../lib/stripeClient.js";
 import { getBrand } from "../lib/brand.js";
 import { friendlyMessage } from "../lib/errors.js";
-import { invoiceBalance, toCents } from "../lib/totals.js";
+import { depositOwed, invoiceBalance, toCents } from "../lib/totals.js";
 import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT } from "../lib/invoiceText.js";
 
 // The customer's pay link, sent from Pay with Card ("Send pay link"):
@@ -54,6 +54,13 @@ export default function CustomerPayPage() {
   const { invoice, cardPayments } = state;
   const totals = invoice ? invoiceBalance(invoice, cardPayments) : null;
   const dueCents = totals ? toCents(totals.balanceDue) : 0;
+  // With a "Deposit due" on the order, the customer picks the deposit still
+  // owed or the full balance (the server works out both amounts itself).
+  const depositCents = invoice ? toCents(depositOwed(invoice, cardPayments)) : 0;
+  const canPayDeposit = depositCents >= 50 && depositCents < dueCents;
+  const [choice, setChoice] = useState("deposit");
+  const payingDeposit = canPayDeposit && choice === "deposit";
+  const payCents = payingDeposit ? depositCents : dueCents;
 
   // The demo has no server: record the made-up payment in this browser.
   const handleDemoPaid = async (result) => {
@@ -73,7 +80,7 @@ export default function CustomerPayPage() {
       Note: "Paid from the pay link",
       SoldBy: "Customer (pay link)",
     }).catch(() => {});
-    setPaid({ ...result, recorded: true });
+    setPaid({ ...result, recorded: true, remainingCents: dueCents - result.baseAmountCents });
   };
 
   return (
@@ -125,6 +132,7 @@ export default function CustomerPayPage() {
                   <i className="fa-solid fa-receipt" aria-hidden="true"></i> {t.paidReceipt}
                 </a>
               )}
+              {paid.remainingCents >= 1 && <p className="text-sm">{t.paidRemaining(formatMoney(paid.remainingCents / 100))}</p>}
               {!paid.recorded && <p className="text-sm">{t.paidNotSaved}</p>}
             </div>
           )}
@@ -158,7 +166,27 @@ export default function CustomerPayPage() {
                 <p className="text-center font-semibold">{t.nothingDue}</p>
               ) : (
                 <>
-                  <CardPrices baseAmountCents={dueCents} lang={lang} />
+                  {canPayDeposit && (
+                    <fieldset className="flex flex-col gap-2">
+                      <legend className="font-semibold mb-2">{t.payChoose}</legend>
+                      {[
+                        ["deposit", t.payDepositOption, depositCents],
+                        ["full", t.payFullOption, dueCents],
+                      ].map(([value, label, cents]) => (
+                        <label
+                          key={value}
+                          className={`flex items-center justify-between gap-3 rounded-xl border-2 px-3 py-2.5 cursor-pointer ${choice === value ? "border-[#a22532] bg-[#a22532]/5" : "border-brand-navydeep/15"}`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <input type="radio" name="pay-choice" value={value} checked={choice === value} onChange={() => setChoice(value)} className="accent-[#a22532] w-4 h-4" />
+                            {label}
+                          </span>
+                          <span className="font-bold tabular-nums">{formatMoney(cents / 100)}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
+                  <CardPrices baseAmountCents={payCents} lang={lang} amountLabel={payingDeposit ? t.deposit : null} />
                   <div className="field-group">
                     <label htmlFor="pay-link-email" className="field-label">
                       <i className="fa-solid fa-envelope" aria-hidden="true"></i> {t.payEmail}
@@ -166,10 +194,10 @@ export default function CustomerPayPage() {
                     <input type="email" id="pay-link-email" className="input-3d" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
                   </div>
                   {brand.demo ? (
-                    <DemoCardForm baseAmountCents={dueCents} onPaid={handleDemoPaid} />
+                    <DemoCardForm key={payCents} baseAmountCents={payCents} onPaid={handleDemoPaid} />
                   ) : (
                     <Elements stripe={getStripe()}>
-                      <CardPaymentForm baseAmountCents={dueCents} invoiceId={id} email={email.trim() || undefined} theme="light" onPaid={setPaid} shareToken={token} lang={lang} />
+                      <CardPaymentForm baseAmountCents={payCents} invoiceId={id} email={email.trim() || undefined} theme="light" onPaid={setPaid} shareToken={token} lang={lang} choice={payingDeposit ? "deposit" : "full"} />
                     </Elements>
                   )}
                 </>

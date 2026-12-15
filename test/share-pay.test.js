@@ -14,7 +14,7 @@ vi.mock("stripe", () => ({
   }),
 }));
 
-const { default: handler } = await import("../api/create-payment-intent.js");
+const { default: handler, resetShareTries } = await import("../api/create-payment-intent.js");
 const { shareTokenFor } = await import("../api/_lib/auth.js");
 
 let invoice;
@@ -24,6 +24,7 @@ const fetchMock = vi.fn();
 let ip = 0;
 
 beforeEach(() => {
+  resetShareTries();
   vi.stubEnv("SESSION_SECRET", "test-session-secret");
   vi.stubEnv("SHEETDB_ID", "test-sheet");
   invoice = { Id: "708", Name: "Pat", Cost: "1720", Deposit: "0", Deleted: "" };
@@ -94,6 +95,27 @@ describe("pay from the invoice link", () => {
     stripeMock.paymentMethods.retrieve.mockResolvedValue({ card: { funding: "debit", brand: "visa", last4: "1111" } });
     await pay();
     expect(stripeMock.paymentIntents.create.mock.calls[0][0].amount).toBe(100000);
+  });
+
+  it("charges just the deposit still owed when the customer picks the deposit", async () => {
+    invoice.DepositDue = "1400";
+    payments = [{ InvoiceId: "708", Amount: "300.00", PaymentIntentId: "pi_old" }];
+    const res = await pay({ choice: "deposit", baseAmountCents: 1 });
+    expect(res.statusCode).toBe(200);
+    const params = stripeMock.paymentIntents.create.mock.calls[0][0];
+    expect(params.metadata).toMatchObject({ payment_kind: "deposit", base_amount_cents: "110000" });
+    expect(params.amount).toBe(113300); // $1,100.00 + 3% credit card fee
+    expect(res.body.remainingCents).toBe(142000 - 110000);
+    expect(posted[0].Note).toBe("Deposit paid from the invoice link");
+  });
+
+  it("refuses the deposit choice when there's no deposit left to pay", async () => {
+    invoice.DepositDue = "";
+    expect((await pay({ choice: "deposit" })).statusCode).toBe(409);
+    invoice.DepositDue = "200";
+    payments = [{ InvoiceId: "708", Amount: "250.00" }];
+    expect((await pay({ choice: "deposit" })).statusCode).toBe(409);
+    expect(stripeMock.paymentIntents.create).not.toHaveBeenCalled();
   });
 
   it("saves the payment to the CardPayments tab so it comes off the balance", async () => {

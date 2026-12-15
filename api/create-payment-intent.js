@@ -4,7 +4,7 @@ import { isValidShareToken, requireAccess } from "./_lib/auth.js";
 import { can } from "./_lib/permissions.js";
 import { sheetdbBase, sheetdbFetch, sheetdbHeaders } from "./_lib/sheetdb.js";
 import { orderStamp } from "./_lib/stamp.js";
-import { invoiceBalance, toCents } from "../src/lib/totals.js";
+import { depositOwed, invoiceBalance, toCents } from "../src/lib/totals.js";
 import { formatCardLabel } from "../src/lib/format.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -245,9 +245,11 @@ async function qrCheck(req, res, cancel) {
 // has a "Pay by card" form. No login there, so this is guarded instead by:
 //   - the link's server-signed token for that one invoice (the same one
 //     that lets them see it);
-//   - the amount: always the invoice's balance, worked out here from the
-//     sheet (cost − deposit − card payments). Nothing the browser sends can
-//     change what's charged, and a paid invoice can't be charged again;
+//   - the amount: the invoice's balance (cost − deposit − card payments),
+//     or, when the customer picks "deposit", the deposit still owed (the
+//     order's DepositDue less what's been paid), both worked out here from
+//     the sheet. The browser only says which of the two; it can't change
+//     either amount, and a paid invoice can't be charged again;
 //   - a small limit on tries per invoice and per connection, against
 //     someone testing stolen cards on a link.
 // The credit card fee is applied exactly like Pay with Card (the funding
@@ -259,6 +261,8 @@ const PI_ID = /^pi_[A-Za-z0-9]{10,200}$/;
 const SHARE_TRIES = 8;
 const SHARE_WINDOW_MS = 15 * 60 * 1000;
 const shareTries = new Map();
+// For tests: start each one with no tries counted.
+export const resetShareTries = () => shareTries.clear();
 
 function tooManyTries(key) {
   const now = Date.now();
@@ -325,7 +329,7 @@ async function recordSharePayment(intent, existing) {
     Phone: "",
     InvoiceId: md.invoice_no || "",
     Items: "",
-    Note: "Paid from the invoice link",
+    Note: md.payment_kind === "deposit" ? "Deposit paid from the invoice link" : "Paid from the invoice link",
     SoldBy: "Customer (invoice link)",
   };
   const response = await sheetdbFetch(`${sheetdbBase()}?sheet=CardPayments`, {
@@ -339,13 +343,16 @@ async function recordSharePayment(intent, existing) {
 async function sharePay(req, res) {
   const id = checkShareRequest(req, res);
   if (!id) return;
-  const { paymentMethodId, email } = req.body || {};
+  const { paymentMethodId, email, choice } = req.body || {};
+  const payingDeposit = choice === "deposit";
   if (typeof paymentMethodId !== "string" || !paymentMethodId) return res.status(400).json({ error: "Missing card details." });
   try {
     const shared = await loadSharedInvoice(id);
     if (!shared) return res.status(404).json({ error: "This invoice link isn't valid." });
-    const baseAmountCents = toCents(invoiceBalance(shared.invoice, shared.cardPayments).balanceDue);
-    if (baseAmountCents < 50) return res.status(409).json({ error: "This invoice has nothing left to pay." });
+    const balanceCents = toCents(invoiceBalance(shared.invoice, shared.cardPayments).balanceDue);
+    if (balanceCents < 50) return res.status(409).json({ error: "This invoice has nothing left to pay." });
+    const baseAmountCents = payingDeposit ? toCents(depositOwed(shared.invoice, shared.cardPayments)) : balanceCents;
+    if (baseAmountCents < 50) return res.status(409).json({ error: "There's no deposit left to pay. You can pay the full balance." });
     if (baseAmountCents > MAX_CHARGE_CENTS) return res.status(400).json({ error: "This invoice can't be paid online. Please contact us." });
 
     const paymentMethod = await stripe.paymentMethods.retrieve(paymentMethodId);
@@ -362,10 +369,11 @@ async function sharePay(req, res) {
       payment_method_types: ["card"],
       confirm: true,
       receipt_email: mail,
-      description: [`Invoice #${id}`, feeLine].filter(Boolean).join("\n"),
+      description: [`Invoice #${id}${payingDeposit ? " — deposit" : ""}`, feeLine].filter(Boolean).join("\n"),
       expand: ["latest_charge"],
       metadata: {
         source: SHARE_SOURCE,
+        payment_kind: payingDeposit ? "deposit" : "full",
         card_funding: funding || "unknown",
         invoice_no: id,
         customer_name: String(shared.invoice.Name || "").slice(0, 200),
@@ -396,6 +404,8 @@ async function sharePay(req, res) {
       baseAmountCents,
       surchargeCents,
       totalCents,
+      kind: payingDeposit ? "deposit" : "full",
+      remainingCents: balanceCents - baseAmountCents,
       receiptUrl: intent.latest_charge?.receipt_url || null,
       recorded,
     });

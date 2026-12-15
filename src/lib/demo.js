@@ -159,6 +159,9 @@ function seed() {
     DueTime: PickupDelivery.startsWith("Catering") ? "11:30 AM" : "",
     Notes,
     Holiday: i === 9 ? "Thanksgiving" : i === 2 ? "Christmas Eve" : "Regular",
+    // A deposit to ask for on two catering orders, to try the pay link's
+    // "Pay the deposit" choice (order 1010 still owes $100 of its $250).
+    DepositDue: i === 9 ? "250" : i === 2 ? "150" : "",
     // One sample order sits in "Recently deleted" to try Restore on.
     Deleted: i === 7 ? `${daysAgo(1)} 4:15 PM by Demo` : "",
   }));

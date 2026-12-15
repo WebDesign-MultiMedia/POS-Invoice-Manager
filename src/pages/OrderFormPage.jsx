@@ -23,6 +23,7 @@ const INITIAL_FORM = {
   Cost: "",
   Payment: "",
   Deposit: "0",
+  DepositDue: "",
   Items: "",
   DueDate: "",
   DueTime: "",
@@ -238,6 +239,7 @@ export default function OrderFormPage() {
       Quantity: getTotalQuantity(form.Items),
       Cost: form.Cost,
       Deposit: form.Deposit,
+      DepositDue: form.DepositDue.trim(),
       Payment: form.Payment,
       DueDate: form.DueDate ? formatDate(form.DueDate) : "",
       Notes: form.Notes,
@@ -245,8 +247,8 @@ export default function OrderFormPage() {
     // Sent only when set, or when clearing it on an edit.
     if (form.DueTime || editing?.DueTime) data.DueTime = form.DueTime ? time12Hour(form.DueTime) : "";
 
-    // DueTime and Notes are optional, so they're excluded from the required-fields check.
-    const { DueTime: _dueTime, Notes: _notes, ...requiredData } = data;
+    // DueTime, Notes and Deposit due are optional, so they're excluded from the required-fields check.
+    const { DueTime: _dueTime, Notes: _notes, DepositDue: _depositDue, ...requiredData } = data;
     const hasBlank = Object.values(requiredData).some((v) => !v);
 
     if (hasBlank) {
@@ -450,7 +452,8 @@ export default function OrderFormPage() {
           </div>
         </div>
 
-        <div className="field-group mb-5">
+        <div className="grid sm:grid-cols-2 gap-4 mb-5">
+        <div className="field-group">
           <label htmlFor="Holiday" className="field-label">
             <i className="fa-solid fa-gift"></i> Holiday
           </label>
@@ -468,6 +471,16 @@ export default function OrderFormPage() {
             ))}
           </select>
           {form.Holiday === "Other holiday" && <p className="mt-1 text-sm text-center text-brand-muted/90">Write which holiday in Notes.</p>}
+        </div>
+        {/* The deposit to ask the customer for (e.g. 1400). Not the
+            Deposit box above, which is money already received. The pay
+            link offers this deposit or the full balance. */}
+        <div className="field-group">
+          <label htmlFor="DepositDue" className="field-label">
+            <i className="fa-solid fa-piggy-bank"></i> Deposit due <span className="normal-case text-brand-muted/90">(optional)</span>
+          </label>
+          <input type="text" inputMode="decimal" name="DepositDue" id="DepositDue" placeholder="Deposit to ask for" className="input-3d text-center" value={form.DepositDue} onChange={setField("DepositDue")} />
+        </div>
         </div>
 
         {/* Paying by Zelle: the QR for the customer to scan, with what's

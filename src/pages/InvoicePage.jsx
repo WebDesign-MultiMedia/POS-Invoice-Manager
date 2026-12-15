@@ -12,7 +12,7 @@ import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDa
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
-import { invoiceBalance } from "../lib/totals.js";
+import { depositOwed, invoiceBalance } from "../lib/totals.js";
 import { orderHoliday } from "../lib/orderOptions.js";
 import ChristmasNight from "../components/ChristmasNight.jsx";
 
@@ -306,6 +306,7 @@ export default function InvoicePage() {
   const { cost, deposit, hasDeposit, balanceDue: totalDue } = invoiceBalance(invoice, cardPayments);
   const hasPayments = hasDeposit || cardPayments.length > 0;
   const t = INVOICE_TEXT[lang];
+  const stillOwed = depositOwed(invoice, cardPayments);
 
   return (
     <Layout backdrop={<ChristmasNight logo={brand.demo ? null : "/imgs/invoice/blfm-logo.png"} />}>
@@ -576,6 +577,17 @@ export default function InvoicePage() {
                   </div>
                 );
               })}
+              {/* The deposit asked for (Deposit due), and how much of it
+                  is still owed after what's been paid. */}
+              {toNumber(invoice?.DepositDue) > 0 && (
+                <div className="flex justify-between py-0.5 px-1.5 sm:px-3 receipt-accent font-semibold print:py-[0.2845cqw] print:px-[1.707cqw]">
+                  <span>
+                    {t.depositDue}
+                    {stillOwed > 0 && stillOwed < totalDue ? ` · ${t.depositStillDue(formatMoney(stillOwed))}` : ""}
+                  </span>
+                  <span>{formatMoney(invoice.DepositDue)}</span>
+                </div>
+              )}
               <div className="receipt-balance flex justify-between py-1 sm:py-1.5 mt-1 px-1.5 sm:px-3 rounded-lg font-bold sm:text-[17px] print:py-[0.8535cqw] print:mt-[0.569cqw] print:px-[1.707cqw] print:text-[2.4182cqw]">
                 <span>{hasPayments ? t.balanceDue : t.totalDue}</span>
                 <span>{formatMoney(totalDue)}</span>
