@@ -756,9 +756,10 @@
     height: 193px;
     animation: xmas-fly 26s linear infinite, xmas-bob 2.4s ease-in-out infinite;
   }
+  /* Right to left: the reindeer lead (they face left) and pull Santa. */
   @keyframes xmas-fly {
-    from { transform: translateX(-560px); }
-    to { transform: translateX(calc(100vw + 40px)); }
+    from { transform: translateX(calc(100vw + 40px)); }
+    to { transform: translateX(-560px); }
   }
   @keyframes xmas-bob {
     0%, 100% { margin-top: 0; }
@@ -826,8 +827,8 @@
       animation-duration: 18s, 2.4s;
     }
     @keyframes xmas-fly {
-      from { transform: translateX(-320px); }
-      to { transform: translateX(calc(100vw + 20px)); }
+      from { transform: translateX(calc(100vw + 20px)); }
+      to { transform: translateX(-320px); }
     }
   }
   @media (prefers-reduced-motion: reduce) {

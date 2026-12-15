@@ -1,5 +1,5 @@
 // The invoice page's Christmas night (screen only): a deep red sky, a big
-// moon, Santa's sleigh and reindeer flying across, rows of dark red pine
+// moon, Santa's sleigh flying across from right to left (the reindeer lead), rows of dark red pine
 // trees, falling snow and a snowy ground. Drawn here in SVG (no outside
 // pictures). Absolute, never fixed (fixed layers made iPhone scrolling snap
 // back), clipped so it never adds scrolling, hidden when printing.
