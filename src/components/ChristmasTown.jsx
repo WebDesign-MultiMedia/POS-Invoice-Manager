@@ -87,7 +87,7 @@ function SantaTruck({ logo }) {
       {/* The truck is drawn facing left and flipped on the page, so the
           words and the logo are flipped back here to read the right way. */}
       <g transform="translate(294 0) scale(-1 1)">
-        <text x="153" y="-25" textAnchor="middle" textLength="78" lengthAdjust="spacingAndGlyphs" fontFamily="'Titan One', 'Solway', sans-serif" fontSize="14" fill="#ffffff" stroke="#9b1420" strokeWidth="2.5" paintOrder="stroke" strokeLinejoin="round">
+        <text x="153" y="-23" textAnchor="middle" textLength="80" lengthAdjust="spacingAndGlyphs" fontFamily="'Dancing Script', 'Brush Script MT', cursive" fontWeight="700" fontSize="20" fill="#ffffff" stroke="#8a0c1d" strokeWidth="2.2" paintOrder="stroke" strokeLinejoin="round">
           Feliz Navidad
         </text>
       </g>
