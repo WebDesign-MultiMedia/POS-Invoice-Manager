@@ -766,42 +766,121 @@
     50% { margin-top: 10px; }
   }
   /* The snowy town along the bottom (ChristmasTown.jsx), and the room
-     left under the invoice so it shows. */
+     left under the invoice so it shows. --town-h sizes it all: one town
+     tile is 700x150 units, so it's --town-h * 700/150 wide. The track of
+     four tiles slides right by one tile and starts over (seamless); the
+     truck (drawn facing left, flipped here) drives across left to right. */
   .xmas-town {
+    --town-h: clamp(150px, 24vw, 300px);
     position: absolute;
     left: 0;
     bottom: 0;
     width: 100%;
-    height: clamp(150px, 24vw, 300px);
+    height: var(--town-h);
+    overflow: hidden;
+  }
+  .xmas-town-track {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: flex;
+    height: 100%;
+    animation: xmas-town-scroll 40s linear infinite;
+  }
+  .xmas-town-tile {
+    display: block;
+    flex: none;
+    height: 100%;
+    width: calc(var(--town-h) * 700 / 150);
+  }
+  @keyframes xmas-town-scroll {
+    from { transform: translateX(calc(var(--town-h) * -700 / 150)); }
+    to { transform: translateX(0); }
+  }
+  .xmas-truck {
+    position: absolute;
+    left: 0;
+    bottom: calc(var(--town-h) * 20 / 150);
+    width: calc(var(--town-h) * 215 / 150);
+    height: calc(var(--town-h) * 118 / 150);
+    animation: xmas-drive 16s linear infinite;
+  }
+  .xmas-truck-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(-1);
+    animation: xmas-bump 0.6s ease-in-out infinite;
+  }
+  @keyframes xmas-drive {
+    from { transform: translateX(calc(var(--town-h) * -215 / 150)); }
+    to { transform: translateX(100vw); }
+  }
+  @keyframes xmas-bump {
+    0%, 100% { transform: scaleX(-1) translateY(0); }
+    50% { transform: scaleX(-1) translateY(-1.5px); }
+  }
+  /* Drawn facing left and flipped, so turning "backwards" here spins the
+     wheels forwards on screen. */
+  .xmas-wheel {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: xmas-spin 0.7s linear infinite;
+  }
+  @keyframes xmas-spin {
+    to { transform: rotate(-360deg); }
   }
   .xmas-town-room {
     height: clamp(110px, 18vw, 230px);
+  }
+  /* Fine falling snow over the whole page: three layers of dots of
+     different sizes and speeds, so the sky stays snowy all the way down. */
+  .xmas-snow {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20px 30px, rgba(255, 255, 255, 0.9) 1.5px, transparent 2.5px),
+      radial-gradient(circle at 90px 110px, rgba(255, 255, 255, 0.75) 1px, transparent 2px),
+      radial-gradient(circle at 150px 60px, rgba(255, 255, 255, 0.85) 1.5px, transparent 2.5px);
+    background-size: 180px 180px;
+    animation: xmas-snowfall 14s linear infinite;
+  }
+  .xmas-snow-2 {
+    background-image:
+      radial-gradient(circle at 40px 70px, rgba(255, 255, 255, 0.95) 2px, transparent 3px),
+      radial-gradient(circle at 190px 20px, rgba(255, 255, 255, 0.8) 2.5px, transparent 3.5px),
+      radial-gradient(circle at 120px 200px, rgba(255, 255, 255, 0.9) 2px, transparent 3px);
+    background-size: 260px 260px;
+    animation: xmas-snowfall-2 20s linear infinite;
+  }
+  .xmas-snow-3 {
+    background-image:
+      radial-gradient(circle at 60px 50px, rgba(255, 255, 255, 0.6) 1px, transparent 1.8px),
+      radial-gradient(circle at 10px 100px, rgba(255, 255, 255, 0.55) 1px, transparent 1.8px),
+      radial-gradient(circle at 100px 10px, rgba(255, 255, 255, 0.6) 0.8px, transparent 1.6px);
+    background-size: 120px 120px;
+    animation: xmas-snowfall-3 26s linear infinite;
+  }
+  /* Each layer moves a whole number of its tiles per loop (and a little
+     sideways), so the loop never jumps. */
+  @keyframes xmas-snowfall {
+    to { background-position: 180px 720px; }
+  }
+  @keyframes xmas-snowfall-2 {
+    to { background-position: 260px 1040px; }
+  }
+  @keyframes xmas-snowfall-3 {
+    to { background-position: -120px 720px; }
   }
   .xmas-flake {
     position: absolute;
     top: -8%;
     color: #ffffff;
     font-family: Arial, sans-serif;
-    font-size: 1.9rem;
+    font-size: 1.6rem;
     line-height: 1;
-    opacity: 0.9;
     text-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
-    animation: xmas-fall 11s linear infinite, xmas-sway 3s ease-in-out infinite;
   }
-  .xmas-flake:nth-of-type(1) { left: 4%; animation-delay: 0s, 0s; }
-  .xmas-flake:nth-of-type(2) { left: 11%; animation-delay: 3s, 1s; font-size: 1.4rem; }
-  .xmas-flake:nth-of-type(3) { left: 18%; animation-delay: 7s, 0.5s; }
-  .xmas-flake:nth-of-type(4) { left: 26%; animation-delay: 1.5s, 2s; font-size: 1.2rem; }
-  .xmas-flake:nth-of-type(5) { left: 33%; animation-delay: 9s, 1.5s; }
-  .xmas-flake:nth-of-type(6) { left: 41%; animation-delay: 5s, 0s; font-size: 1.5rem; }
-  .xmas-flake:nth-of-type(7) { left: 48%; animation-delay: 2.5s, 2.5s; }
-  .xmas-flake:nth-of-type(8) { left: 56%; animation-delay: 8s, 1s; font-size: 1.2rem; }
-  .xmas-flake:nth-of-type(9) { left: 63%; animation-delay: 4s, 0.5s; }
-  .xmas-flake:nth-of-type(10) { left: 70%; animation-delay: 6s, 2s; font-size: 1.4rem; }
-  .xmas-flake:nth-of-type(11) { left: 77%; animation-delay: 1s, 1.5s; }
-  .xmas-flake:nth-of-type(12) { left: 84%; animation-delay: 10s, 0s; font-size: 1.2rem; }
-  .xmas-flake:nth-of-type(13) { left: 91%; animation-delay: 6.5s, 1s; }
-  .xmas-flake:nth-of-type(14) { left: 97%; animation-delay: 3.5s, 2s; font-size: 1.3rem; }
   @keyframes xmas-fall {
     from { top: -8%; }
     to { top: 100%; }
@@ -839,13 +918,23 @@
       left: 50%;
       transform: translateX(-50%);
     }
-    .xmas-flake {
+    .xmas-snow,
+    .xmas-town-track,
+    .xmas-truck-art,
+    .xmas-wheel {
+      animation: none !important;
+    }
+    .xmas-truck {
       animation: none;
-      top: auto;
+      left: 30%;
+    }
+    .xmas-flake {
+      animation: none !important;
     }
     .xmas-flake:nth-of-type(odd) { top: 12%; }
     .xmas-flake:nth-of-type(even) { top: 38%; }
   }
+
 
   /* ---------- 3D tilt ---------- */
   .tilt {

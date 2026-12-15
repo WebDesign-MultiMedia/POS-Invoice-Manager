@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-snowflake",
+    title: "Invoice: more snow, and the town comes alive",
+    date: "2026-12-15",
+    body: "Snow now falls all the way down the page behind the invoice, so it never looks plain when you scroll. At the bottom, the snowy town drifts by from left to right and Santa drives his red truck across, wheels turning.",
+  },
+  {
     icon: "fa-truck-pickup",
     title: "Invoice: a snowy Christmas town behind the invoice",
     date: "2026-12-15",
