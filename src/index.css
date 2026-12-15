@@ -845,11 +845,6 @@
     .xmas-flake:nth-of-type(even) { top: 38%; }
   }
 
-  /* The Christmas wish at the bottom of the invoice (prints too). */
-  .receipt-wish {
-    color: #a22532;
-  }
-
   /* ---------- 3D tilt ---------- */
   .tilt {
     transition: box-shadow 200ms ease-out;
