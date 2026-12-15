@@ -4,6 +4,7 @@ import Swal from "sweetalert2";
 import { formatMoney } from "../lib/format.js";
 import { reportIfLoggedOut } from "../lib/auth.jsx";
 import { apiErrorFrom, friendlyMessage } from "../lib/errors.js";
+import { INVOICE_TEXT } from "../lib/invoiceText.js";
 
 // Stripe Elements render in a sandboxed iframe that can't see this app's
 // CSS variables, so its text colors are hardcoded per theme instead of
@@ -28,7 +29,12 @@ for (const t of ["green", "red", "terminal", "code", "logo"]) CARD_ELEMENT_STYLE
 // A problem with the card itself, with a message safe to show as-is.
 class CardError extends Error {}
 
-export default function CardPaymentForm({ baseAmountCents, invoiceId, email, description, note, theme, onPaid }) {
+// shareToken: set on the customer's pay link (/pay?share=1&…). The charge
+// then goes through the link's no-login path (action "share-pay"): the
+// server works out the amount from the sheet and saves the payment itself.
+// lang: the words on that page ("es" / "en"); staff screens stay English.
+export default function CardPaymentForm({ baseAmountCents, invoiceId, email, description, note, theme, onPaid, shareToken = null, lang = "en" }) {
+  const t = INVOICE_TEXT[lang] || INVOICE_TEXT.en;
   const stripe = useStripe();
   const elements = useElements();
   const [submitting, setSubmitting] = useState(false);
@@ -56,7 +62,11 @@ export default function CardPaymentForm({ baseAmountCents, invoiceId, email, des
       const res = await fetch("/api/create-payment-intent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentMethodId: paymentMethod.id, baseAmountCents, invoiceId, email, description, note }),
+        body: JSON.stringify(
+          shareToken
+            ? { action: "share-pay", invoiceId, token: shareToken, paymentMethodId: paymentMethod.id, email }
+            : { paymentMethodId: paymentMethod.id, baseAmountCents, invoiceId, email, description, note },
+        ),
       });
       if (!res.ok) {
         reportIfLoggedOut(res);
@@ -72,7 +82,19 @@ export default function CardPaymentForm({ baseAmountCents, invoiceId, email, des
       }
 
       if (status !== "succeeded") {
-        throw new CardError("Payment was not completed. Please try again.");
+        throw new CardError(shareToken ? t.payTryAgain : "Payment was not completed. Please try again.");
+      }
+
+      // Customer link after the bank's extra check: have the server confirm
+      // it with Stripe and save it to the sheet.
+      let recorded = data.recorded;
+      if (shareToken && !recorded) {
+        const saved = await fetch("/api/create-payment-intent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "share-record", invoiceId, token: shareToken, paymentIntentId: data.id }),
+        }).catch(() => null);
+        recorded = Boolean(saved?.ok);
       }
 
       onPaid({
@@ -84,11 +106,12 @@ export default function CardPaymentForm({ baseAmountCents, invoiceId, email, des
         surchargeCents: data.surchargeCents,
         totalCents: data.totalCents,
         receiptUrl: data.receiptUrl,
+        recorded,
       });
     } catch (err) {
       console.error("Card payment failed:", err);
-      const text = err instanceof CardError ? err.message : friendlyMessage(err, "The payment didn't go through.");
-      Swal.fire({ title: "Payment failed", text, icon: "error", theme: "dark" });
+      const text = err instanceof CardError ? err.message : friendlyMessage(err, shareToken ? t.payTryAgain : "The payment didn't go through.");
+      Swal.fire({ title: shareToken ? t.payFailed : "Payment failed", text, icon: "error", theme: "dark" });
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -99,7 +122,7 @@ export default function CardPaymentForm({ baseAmountCents, invoiceId, email, des
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div className="field-group">
         <span className="field-label" id="card-details-label">
-          <i className="fa-solid fa-credit-card" aria-hidden="true"></i> Card details
+          <i className="fa-solid fa-credit-card" aria-hidden="true"></i> {shareToken ? t.payCard : "Card details"}
         </span>
         <div className="input-3d !py-3">
           <CardElement
@@ -110,19 +133,21 @@ export default function CardPaymentForm({ baseAmountCents, invoiceId, email, des
         </div>
       </div>
 
-      <p className="text-xs text-brand-muted/90 leading-relaxed">
-        <i className="fa-solid fa-circle-info text-brand-teal"></i> A Card Processing Fee of up to 3.0% applies to
-        credit cards, as permitted by card network rules. Debit cards are never charged a fee.
-      </p>
+      {!shareToken && (
+        <p className="text-xs text-brand-muted/90 leading-relaxed">
+          <i className="fa-solid fa-circle-info text-brand-teal"></i> A Card Processing Fee of up to 3.0% applies to
+          credit cards, as permitted by card network rules. Debit cards are never charged a fee.
+        </p>
+      )}
 
       <button type="submit" className="btn-3d justify-center disabled:opacity-60" disabled={!stripe || !cardComplete || submitting} aria-busy={submitting}>
         {submitting ? (
           <>
-            <i className="fa-solid fa-spinner fa-spin"></i> Processing…
+            <i className="fa-solid fa-spinner fa-spin"></i> {shareToken ? t.payProcessing : "Processing…"}
           </>
         ) : (
           <>
-            <i className="fa-solid fa-lock"></i> Pay {formatMoney(baseAmountCents / 100)}
+            <i className="fa-solid fa-lock"></i> {shareToken ? t.payButton(formatMoney(baseAmountCents / 100)) : `Pay ${formatMoney(baseAmountCents / 100)}`}
           </>
         )}
       </button>

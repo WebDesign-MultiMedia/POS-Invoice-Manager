@@ -1,7 +1,11 @@
 import Stripe from "stripe";
 import { calcSurcharge } from "../src/lib/surcharge.js";
-import { requireAccess } from "./_lib/auth.js";
+import { isValidShareToken, requireAccess } from "./_lib/auth.js";
 import { can } from "./_lib/permissions.js";
+import { sheetdbBase, sheetdbFetch, sheetdbHeaders } from "./_lib/sheetdb.js";
+import { orderStamp } from "./_lib/stamp.js";
+import { invoiceBalance, toCents } from "../src/lib/totals.js";
+import { formatCardLabel } from "../src/lib/format.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -29,13 +33,18 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Logged-in only, with Pay with Card or Event Sales: an open charge
-  // endpoint lets fraudsters test stolen cards.
+  // The customer's invoice link (no login, a signed token instead): pay the
+  // invoice's balance by card. See "Pay from the invoice link" below.
+  const action = req.body?.action;
+  if (action === "share-pay") return sharePay(req, res);
+  if (action === "share-record") return shareRecord(req, res);
+
+  // Everything else: logged-in only, with Pay with Card or Event Sales; an
+  // open charge endpoint lets fraudsters test stolen cards.
   const session = await requireAccess(req, res, ["pay", "event"]);
   if (!session) return;
 
   // Pay by QR (Event Sales): the customer pays on their own phone.
-  const action = req.body?.action;
   if (action === "qr-create") return qrCreate(req, res);
   if (action === "qr-status" || action === "qr-cancel") return qrCheck(req, res, action === "qr-cancel");
 
@@ -228,5 +237,192 @@ async function qrCheck(req, res, cancel) {
     console.error("qr-status error:", err?.type, err?.code, err?.message);
     if (err?.code === "resource_missing") return res.status(404).json({ error: "Unknown QR payment." });
     return res.status(500).json({ error: "Couldn't check the QR payment." });
+  }
+}
+
+// ── Pay from the invoice link ────────────────────────────────────────────
+// The customer's read-only invoice link (/invoice?share=1&id=…&token=…)
+// has a "Pay by card" form. No login there, so this is guarded instead by:
+//   - the link's server-signed token for that one invoice (the same one
+//     that lets them see it);
+//   - the amount: always the invoice's balance, worked out here from the
+//     sheet (cost − deposit − card payments). Nothing the browser sends can
+//     change what's charged, and a paid invoice can't be charged again;
+//   - a small limit on tries per invoice and per connection, against
+//     someone testing stolen cards on a link.
+// The credit card fee is applied exactly like Pay with Card (the funding
+// type is read from Stripe), and the payment is saved to the CardPayments
+// tab here, so it comes off the balance like any other card payment.
+const SHARE_SOURCE = "invoice_link";
+const ORDER_ID = /^\d{1,12}$/;
+const PI_ID = /^pi_[A-Za-z0-9]{10,200}$/;
+const SHARE_TRIES = 8;
+const SHARE_WINDOW_MS = 15 * 60 * 1000;
+const shareTries = new Map();
+
+function tooManyTries(key) {
+  const now = Date.now();
+  const recent = (shareTries.get(key) || []).filter((t) => now - t < SHARE_WINDOW_MS);
+  recent.push(now);
+  shareTries.set(key, recent);
+  if (shareTries.size > 5000) shareTries.clear();
+  return recent.length > SHARE_TRIES;
+}
+
+function clientIp(req) {
+  return String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
+}
+
+async function sheetJson(url, init) {
+  const response = await sheetdbFetch(url, { headers: sheetdbHeaders(), ...init });
+  if (!response.ok) throw new Error(`SheetDB ${response.status}`);
+  return response.json();
+}
+
+// The invoice (not deleted) and its card payments, or null.
+async function loadSharedInvoice(id) {
+  const base = sheetdbBase();
+  if (!base) throw new Error("SHEETDB_ID is not set");
+  const rows = await sheetJson(`${base}/search?Id=${encodeURIComponent(id)}`);
+  const invoice = Array.isArray(rows) ? rows.find((r) => String(r.Id) === id) : null;
+  if (!invoice || String(invoice.Deleted ?? "").trim()) return null;
+  const payments = await sheetJson(`${base}/search?InvoiceId=${encodeURIComponent(id)}&sheet=CardPayments`);
+  return { invoice, cardPayments: (Array.isArray(payments) ? payments : []).filter((p) => String(p.InvoiceId) === id) };
+}
+
+function checkShareRequest(req, res) {
+  const { invoiceId, token } = req.body || {};
+  const id = String(invoiceId || "");
+  if (!ORDER_ID.test(id) || !isValidShareToken(id, String(token || ""))) {
+    res.status(404).json({ error: "This invoice link isn't valid." });
+    return null;
+  }
+  if (tooManyTries(`ip:${clientIp(req)}`) || tooManyTries(`invoice:${id}`)) {
+    res.status(429).json({ error: "Too many tries. Please wait a few minutes and try again." });
+    return null;
+  }
+  return id;
+}
+
+// Saves a paid invoice-link payment to the CardPayments tab, once.
+async function recordSharePayment(intent, existing) {
+  if (existing.some((p) => String(p.PaymentIntentId) === intent.id)) return;
+  const md = intent.metadata || {};
+  const charge = intent.latest_charge && typeof intent.latest_charge === "object" ? intent.latest_charge : null;
+  const card = charge?.payment_method_details?.card || {};
+  const { Date: day, Time: time } = orderStamp();
+  const row = {
+    Date: day,
+    Time: time,
+    Amount: (Number(md.base_amount_cents) / 100).toFixed(2),
+    Fee: (Number(md.surcharge_cents) / 100).toFixed(2),
+    Total: (intent.amount / 100).toFixed(2),
+    Funding: md.card_funding || card.funding || "unknown",
+    Card: formatCardLabel(card.brand, card.last4),
+    PaymentIntentId: intent.id,
+    Name: md.customer_name || "",
+    Email: intent.receipt_email || "",
+    Phone: "",
+    InvoiceId: md.invoice_no || "",
+    Items: "",
+    Note: "Paid from the invoice link",
+    SoldBy: "Customer (invoice link)",
+  };
+  const response = await sheetdbFetch(`${sheetdbBase()}?sheet=CardPayments`, {
+    method: "POST",
+    headers: sheetdbHeaders(),
+    body: JSON.stringify(row),
+  });
+  if (!response.ok) throw new Error(`SheetDB ${response.status}`);
+}
+
+async function sharePay(req, res) {
+  const id = checkShareRequest(req, res);
+  if (!id) return;
+  const { paymentMethodId, email } = req.body || {};
+  if (typeof paymentMethodId !== "string" || !paymentMethodId) return res.status(400).json({ error: "Missing card details." });
+  try {
+    const shared = await loadSharedInvoice(id);
+    if (!shared) return res.status(404).json({ error: "This invoice link isn't valid." });
+    const baseAmountCents = toCents(invoiceBalance(shared.invoice, shared.cardPayments).balanceDue);
+    if (baseAmountCents < 50) return res.status(409).json({ error: "This invoice has nothing left to pay." });
+    if (baseAmountCents > MAX_CHARGE_CENTS) return res.status(400).json({ error: "This invoice can't be paid online. Please contact us." });
+
+    const paymentMethod = await stripe.paymentMethods.retrieve(paymentMethodId);
+    const funding = paymentMethod.card?.funding;
+    const { surchargeCents, totalCents } = calcSurcharge(baseAmountCents, funding);
+    const percent = ((surchargeCents / baseAmountCents) * 100).toFixed(1);
+    const feeLine = surchargeCents > 0 ? `Card Processing Fee (${percent}%) — $${(surchargeCents / 100).toFixed(2)}` : "";
+    const mail = typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? email.trim() : undefined;
+
+    const intent = await stripe.paymentIntents.create({
+      amount: totalCents,
+      currency: "usd",
+      payment_method: paymentMethodId,
+      payment_method_types: ["card"],
+      confirm: true,
+      receipt_email: mail,
+      description: [`Invoice #${id}`, feeLine].filter(Boolean).join("\n"),
+      expand: ["latest_charge"],
+      metadata: {
+        source: SHARE_SOURCE,
+        card_funding: funding || "unknown",
+        invoice_no: id,
+        customer_name: String(shared.invoice.Name || "").slice(0, 200),
+        base_amount_cents: String(baseAmountCents),
+        surcharge_cents: String(surchargeCents),
+        card_processing_fee: `$${(surchargeCents / 100).toFixed(2)}`,
+        fee_percentage: surchargeCents > 0 ? `${percent}%` : "0.0%",
+        fee_calculation_method: surchargeCents > 0 ? "dynamic_pass_through_capped_3pct" : "exempt",
+      },
+    });
+
+    let recorded = false;
+    if (intent.status === "succeeded") {
+      try {
+        await recordSharePayment(intent, shared.cardPayments);
+        recorded = true;
+      } catch (err) {
+        console.error("share-pay: paid, but not saved to the sheet:", intent.id, err?.message);
+      }
+    }
+    return res.status(200).json({
+      id: intent.id,
+      clientSecret: intent.client_secret,
+      status: intent.status,
+      funding: funding || "unknown",
+      cardBrand: paymentMethod.card?.brand || "",
+      cardLast4: paymentMethod.card?.last4 || "",
+      baseAmountCents,
+      surchargeCents,
+      totalCents,
+      receiptUrl: intent.latest_charge?.receipt_url || null,
+      recorded,
+    });
+  } catch (err) {
+    console.error("share-pay error:", err?.type, err?.code, err?.message);
+    const { status, error } = publicError(err);
+    return res.status(status).json({ error });
+  }
+}
+
+// After the bank's extra check (3D Secure) finishes in the customer's
+// browser: confirm with Stripe that this invoice's payment really went
+// through, then save it (once).
+async function shareRecord(req, res) {
+  const id = checkShareRequest(req, res);
+  if (!id) return;
+  const intentId = String(req.body?.paymentIntentId || "");
+  if (!PI_ID.test(intentId)) return res.status(400).json({ error: "Unknown payment." });
+  try {
+    const intent = await stripe.paymentIntents.retrieve(intentId, { expand: ["latest_charge"] });
+    if (intent.metadata?.source !== SHARE_SOURCE || intent.metadata?.invoice_no !== id) return res.status(404).json({ error: "Unknown payment." });
+    if (intent.status !== "succeeded") return res.status(409).json({ error: "The payment wasn't completed." });
+    const shared = await loadSharedInvoice(id);
+    await recordSharePayment(intent, shared?.cardPayments || []);
+    return res.status(200).json({ recorded: true, receiptUrl: intent.latest_charge?.receipt_url || null });
+  } catch (err) {
+    console.error("share-record error:", err?.type, err?.code, err?.message);
+    return res.status(500).json({ error: "Your payment went through, but we couldn't note it on the invoice. Please let us know." });
   }
 }

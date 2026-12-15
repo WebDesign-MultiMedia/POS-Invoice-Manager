@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-paper-plane",
+    title: "Send the customer a pay link",
+    date: "2026-12-15",
+    body: "On Pay with Card, open an order and tap Send pay link to the customer. On a phone it opens Messages (or another app) with the link ready; on a computer it's copied. The customer opens it on their own phone, in Spanish with an EN switch, sees what's due and both prices (debit, or credit card with the fee), and pays by card. The payment comes off the order's balance by itself and shows in Card Payments.",
+  },
+  {
     icon: "fa-credit-card",
     title: "Both prices before paying by card",
     date: "2026-12-15",
