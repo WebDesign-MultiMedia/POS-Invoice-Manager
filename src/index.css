@@ -715,6 +715,17 @@
      deep red sky, moon, Santa's sleigh flying across, pine trees, falling
      snow, snowy ground. Covers the whole page behind the content; absolute,
      never fixed (iPhone scroll bounce), clipped so it adds no scrolling. */
+  /* On the invoice page the whole page is Christmas red, whatever theme is
+     picked: the theme's own colour (blue by default) used to show past the
+     scene's edges, e.g. when an iPhone bounces at the top or bottom. */
+  html:has(.xmas-sky),
+  html:has(.xmas-sky) body.page-shell {
+    background-color: #8e0f20;
+    background-image: none;
+  }
+  html:has(.xmas-sky) body.page-shell::before {
+    display: none;
+  }
   .xmas-sky {
     position: absolute;
     inset: 0;
