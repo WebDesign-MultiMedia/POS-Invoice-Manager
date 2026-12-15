@@ -6,6 +6,7 @@ import Layout from "../components/Layout.jsx";
 import { SiteNav } from "../components/NavFab.jsx";
 import { getInvoiceById, getCardPaymentsForInvoice, getShareToken, getSharedInvoice } from "../api/sheetdb.js";
 import { toNumber, formatMoney, splitItems, formatQty } from "../lib/format.js";
+import ItemText from "../components/ItemText.jsx";
 import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn } from "../lib/invoiceText.js";
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
@@ -429,7 +430,7 @@ export default function InvoicePage() {
                     <td
                       className={`px-2 align-top border-x-[0.5px] receipt-cell-rule print:px-[1.138cqw] ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : "pt-0.5 print:pt-[0.2845cqw]"} ${i === rows.length - 1 ? "pb-4 print:pb-[2.276cqw]" : ""}`}
                     >
-                      {item.text}
+                      <ItemText text={item.text} />
                     </td>
                     {i === 0 && (
                       <td className="pl-1 sm:pr-1.5 pt-2 text-right align-top font-bold receipt-teal print:pl-[0.569cqw] print:pr-[0.8535cqw] print:pt-[1.138cqw]" rowSpan={rows.length}>

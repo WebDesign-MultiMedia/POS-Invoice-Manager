@@ -5,6 +5,7 @@ import Layout, { PageHeader } from "../components/Layout.jsx";
 import TiltCard from "../components/TiltCard.jsx";
 import { SiteNav } from "../components/NavFab.jsx";
 import { fetchAllOrders, fetchAllCardPayments } from "../api/sheetdb.js";
+import ItemText from "../components/ItemText.jsx";
 import { formatDate, formatLongDate, formatMoney, parseStoredDate, escapeRegex, splitItems, formatQty, toDateInput } from "../lib/format.js";
 import { orderDay, orderHoliday } from "../lib/orderOptions.js";
 import { parseCardPaymentOrder } from "../lib/menu.js";
@@ -343,7 +344,9 @@ export default function SearchPage() {
                       {splitItems(order.Items).map((item, idx) => (
                         <li key={idx} className="flex gap-3 py-1">
                           <span className="min-w-[2rem] shrink-0 text-right font-semibold tabular-nums whitespace-nowrap">{formatQty(item.qty)}×</span>
-                          <span className="min-w-0 [overflow-wrap:anywhere]">{item.text}</span>
+                          <span className="min-w-0 [overflow-wrap:anywhere]">
+                            <ItemText text={item.text} />
+                          </span>
                         </li>
                       ))}
                     </ul>
