@@ -8,7 +8,9 @@ import { INVOICE_TEXT } from "../lib/invoiceText.js";
 // math as the charge itself (lib/surcharge.js). Used on Pay with Card and
 // the Event Sales card checkout.
 // lang: "en" (staff screens) or "es" (the customer's invoice link).
-export default function CardPrices({ baseAmountCents, className = "", lang = "en" }) {
+// amountLabel: what the amount is ("Deposit" when paying a deposit);
+// defaults to "Amount due".
+export default function CardPrices({ baseAmountCents, className = "", lang = "en", amountLabel = null }) {
   const t = INVOICE_TEXT[lang] || INVOICE_TEXT.en;
   if (!(baseAmountCents > 0)) return null;
   const debit = calcSurcharge(baseAmountCents, "debit");
@@ -32,7 +34,7 @@ export default function CardPrices({ baseAmountCents, className = "", lang = "en
           </p>
           <div className="pl-5 mt-1 flex flex-col gap-0.5">
             <div className="flex justify-between gap-3">
-              <span className="text-brand-navydeep/80">{t.priceAmountDue}</span>
+              <span className="text-brand-navydeep/80">{amountLabel || t.priceAmountDue}</span>
               <span className="tabular-nums whitespace-nowrap shrink-0">{formatMoney(baseAmountCents / 100)}</span>
             </div>
             <div className="flex justify-between gap-3">

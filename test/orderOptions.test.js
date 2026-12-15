@@ -42,3 +42,14 @@ describe("orderHoliday", () => {
     expect(orderHoliday({})).toBe("");
   });
 });
+
+describe("depositOwed", () => {
+  it("is the deposit asked for, less what's been paid, never more than the balance", async () => {
+    const { depositOwed } = await import("../src/lib/totals.js");
+    expect(depositOwed({ Cost: "1720", Deposit: "0", DepositDue: "1400" }, [])).toBe(1400);
+    expect(depositOwed({ Cost: "1720", Deposit: "200", DepositDue: "1400" }, [{ Amount: "300" }])).toBe(900);
+    expect(depositOwed({ Cost: "1720", Deposit: "0", DepositDue: "1400" }, [{ Amount: "1500" }])).toBe(0);
+    expect(depositOwed({ Cost: "100", Deposit: "0", DepositDue: "500" }, [])).toBe(100);
+    expect(depositOwed({ Cost: "1720", Deposit: "0", DepositDue: "" }, [])).toBe(0);
+  });
+});

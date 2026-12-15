@@ -62,6 +62,9 @@ Products. If a save fails because a tab or column is missing, tell the owner wha
 - A leading `Nx` means quantity: "2x Ensalada de frutas" = 2 of that item. Event Sales saves
   dish notes like `2x Taco de Chivo (no onion) ($10.00)`.
 - Old Orders rows only have Date (no DueDate).
+- `Deposit` = money already received (comes off the balance). `DepositDue` = the deposit to ask
+  for (optional). `depositOwed()` in `src/lib/totals.js` = DepositDue − Deposit − card payments,
+  capped at the balance; the pay link offers it or the full balance (`choice` on `share-pay`).
 - Orders `Id` is an ARRAYFORMULA in A2 (row number for every row with a Date): never write
   column A. Deleting an order is a soft delete: the `Deleted` column gets "MM/DD/YYYY h:mm AM
   by Name" and every read hides it; `restoreOrder` clears it. Never DELETE order rows (later

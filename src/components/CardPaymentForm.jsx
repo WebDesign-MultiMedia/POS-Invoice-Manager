@@ -33,7 +33,8 @@ class CardError extends Error {}
 // then goes through the link's no-login path (action "share-pay"): the
 // server works out the amount from the sheet and saves the payment itself.
 // lang: the words on that page ("es" / "en"); staff screens stay English.
-export default function CardPaymentForm({ baseAmountCents, invoiceId, email, description, note, theme, onPaid, shareToken = null, lang = "en" }) {
+// choice: on the customer's link, "deposit" or "full" (what they picked).
+export default function CardPaymentForm({ baseAmountCents, invoiceId, email, description, note, theme, onPaid, shareToken = null, lang = "en", choice = "full" }) {
   const t = INVOICE_TEXT[lang] || INVOICE_TEXT.en;
   const stripe = useStripe();
   const elements = useElements();
@@ -64,7 +65,7 @@ export default function CardPaymentForm({ baseAmountCents, invoiceId, email, des
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           shareToken
-            ? { action: "share-pay", invoiceId, token: shareToken, paymentMethodId: paymentMethod.id, email }
+            ? { action: "share-pay", invoiceId, token: shareToken, paymentMethodId: paymentMethod.id, email, choice }
             : { paymentMethodId: paymentMethod.id, baseAmountCents, invoiceId, email, description, note },
         ),
       });
@@ -106,6 +107,7 @@ export default function CardPaymentForm({ baseAmountCents, invoiceId, email, des
         surchargeCents: data.surchargeCents,
         totalCents: data.totalCents,
         receiptUrl: data.receiptUrl,
+        remainingCents: data.remainingCents,
         recorded,
       });
     } catch (err) {

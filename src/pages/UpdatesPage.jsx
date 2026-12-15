@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-piggy-bank",
+    title: "Deposits on the pay link",
+    date: "2026-12-15",
+    body: "The order form has a new Deposit due box: the deposit to ask the customer for (the Deposit box stays as money already received). The invoice shows it as Depósito requerido, and the pay link lets the customer choose Pay the deposit or Pay in full. After a deposit, the same link shows what's left to pay.",
+  },
+  {
     icon: "fa-snowflake",
     title: "The pay link gets the Christmas look",
     date: "2026-12-15",
