@@ -84,12 +84,16 @@ function SantaTruck({ logo }) {
       {/* body: hood, cab, bed */}
       <path d="M0 -14 C0 -30 6 -46 24 -46 H96 V-44 H186 C192 -44 194 -40 194 -34 V-14 C194 -8 190 -6 184 -6 H8 C3 -6 0 -9 0 -14 Z" fill="#e3262f" />
       <path d="M96 -44 V-10" stroke="#c41d26" strokeWidth="2.5" />
-      <path d="M100 -34 H186" stroke="#c41d26" strokeWidth="2.5" />
+      {/* The truck is drawn facing left and flipped on the page, so the
+          words and the logo are flipped back here to read the right way. */}
+      <g transform="translate(294 0) scale(-1 1)">
+        <text x="153" y="-25" textAnchor="middle" textLength="78" lengthAdjust="spacingAndGlyphs" fontFamily="'Titan One', 'Solway', sans-serif" fontSize="14" fill="#ffffff" stroke="#9b1420" strokeWidth="2.5" paintOrder="stroke" strokeLinejoin="round">
+          Feliz Navidad
+        </text>
+      </g>
       {logo && (
-        // On the door, just below Santa. The truck is drawn facing left and
-        // flipped on the page, so the logo is flipped back here to read the
-        // right way round.
-        <image href={logo} x="58" y="-45" width="42" height="32" preserveAspectRatio="xMidYMid meet" transform="translate(158 0) scale(-1 1)" />
+        // On the door, just below Santa.
+        <image href={logo} x="49" y="-47" width="54" height="41" preserveAspectRatio="xMidYMid meet" transform="translate(152 0) scale(-1 1)" />
       )}
       <rect x="-3" y="-16" width="12" height="7" rx="2" fill="#d9d9d9" />
       <rect x="2" y="-36" width="8" height="6" rx="2" fill="#f8d66a" />

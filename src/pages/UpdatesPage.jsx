@@ -9,9 +9,9 @@ import { useAuth } from "../lib/auth.jsx";
 export const UPDATES = [
   {
     icon: "fa-truck-pickup",
-    title: "Santa's truck has your logo",
+    title: "Santa's truck: your logo and Feliz Navidad",
     date: "2026-12-15",
-    body: "Santa's red truck driving along the bottom of the invoice page now has the Buffet Lucia's logo on its door, right below Santa.",
+    body: "Santa's red truck driving along the bottom of the invoice page now has the Buffet Lucia's logo on its door, right below Santa, and \"Feliz Navidad\" on the back.",
   },
   {
     icon: "fa-note-sticky",
