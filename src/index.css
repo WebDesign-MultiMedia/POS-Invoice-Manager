@@ -1203,17 +1203,18 @@
 }
 
 @media print {
-  /* A small page margin; the invoice fills the width inside it. (Phones
-     may use their own print margins instead.) The invoice's pages are the
-     named page "xmas", whose margins are Christmas red too, so the red
-     reaches the edges of the paper (browsers that can't colour margins
-     leave them white). */
+  /* No page margin, so the invoice's Christmas red reaches the edges of
+     the paper; Safari can't colour page margins, so a margin would print
+     white. Spacing comes from padding instead: <main> has 0.4in on other
+     pages (see main below), and the invoice card is split page by page
+     with its border and padding repeated (clone). The invoice's pages are
+     also the named page "xmas", whose background is red. */
   @page {
     size: 8.5in 11in;
-    margin: 0.35in;
+    margin: 0;
   }
   @page xmas {
-    margin: 0.3in;
+    margin: 0;
     background: #8e0f20;
   }
   html:has(.xmas-sky) body {
@@ -1355,10 +1356,18 @@
     margin-right: -1px;
   }
   html:has(.xmas-sky) main {
-    padding: 1.5in 0.45in 0.25in !important;
+    padding: 1.8in 0.75in 0.55in !important;
+  }
+  /* Each printed page's piece of the invoice gets its own rounded border,
+     top and bottom padding, so text never runs to the paper's edge. */
+  html:has(.xmas-sky) .receipt-card {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding-top: 0.45in !important;
+    padding-bottom: 0.45in !important;
   }
   .xmas-moon {
-    top: 0.08in;
+    top: 0.3in;
     width: 1.2in;
     height: 1.2in;
     margin-left: -0.6in;
@@ -1368,8 +1377,8 @@
   }
   .xmas-sleigh {
     left: auto;
-    right: 0.3in;
-    top: 0.05in;
+    right: 0.55in;
+    top: 0.28in;
     width: 2.3in;
     height: 0.85in;
     margin-top: 0 !important;
@@ -1379,7 +1388,7 @@
   }
   .xmas-town {
     --town-h: 1.05in;
-    top: 0.45in;
+    top: 0.72in;
     bottom: auto;
   }
   .xmas-truck {
