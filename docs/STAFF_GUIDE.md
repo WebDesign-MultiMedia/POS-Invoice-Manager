@@ -42,7 +42,8 @@ Tap the **card** button to open **Pay with Card**.
 
 - **Charge Amount** is for walk-up sales. Tap menu items (or type an amount), add the customer's name if you like, then enter the card.
 - **Pay Invoice** is for an existing order. Type the receipt number. Deposits and earlier card payments are already taken off.
-- **Credit cards** add a card fee of up to 3%, and **debit cards** never do. The final total shows after the card is checked.
+- **Credit cards** add a card fee of up to 3%, and **debit cards** never do. Both prices show before paying: the debit price, and the credit card total with the fee as its own line.
+- **Send pay link to the customer** (on Pay Invoice): sends the customer a link to pay that order on their own phone, in Spanish (they can switch to English). The payment comes off the balance by itself and shows in Card Payments.
 - Press **Pay** once and wait. The button is locked while the payment runs, so a customer can't be charged twice.
 - When it's done you can **Text receipt** or open the receipt. **Charge another** clears everything for the next customer.
 

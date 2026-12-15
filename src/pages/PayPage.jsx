@@ -6,7 +6,7 @@ import Layout, { PageHeader } from "../components/Layout.jsx";
 import { SiteNav } from "../components/NavFab.jsx";
 import CardPaymentForm from "../components/CardPaymentForm.jsx";
 import DemoCardForm from "../components/DemoCardForm.jsx";
-import { fetchAllCardPayments, fetchAllOrders, getInvoiceById, getCardPaymentsForInvoice, recordCardPayment } from "../api/sheetdb.js";
+import { fetchAllCardPayments, fetchAllOrders, getInvoiceById, getCardPaymentsForInvoice, getShareToken, recordCardPayment } from "../api/sheetdb.js";
 import RecentCardPayments from "../components/RecentCardPayments.jsx";
 import { useAuth } from "../lib/auth.jsx";
 import { cardPaymentsNewestFirst } from "../lib/recentOrder.js";
@@ -158,6 +158,40 @@ export default function PayPage() {
   // Logs every completed charge to the "CardPayments" sheet tab before
   // showing the receipt. Sheet logging is best-effort: a failure here must
   // never block the customer from seeing their (already successful) receipt.
+  // "Send pay link": a link the customer opens on their own phone to pay
+  // this order by card (CustomerPayPage, /pay?share=1&id=…&token=…). On
+  // phones it opens the share sheet (Messages, WhatsApp…); otherwise it's
+  // copied. The server charges the order's real balance from the sheet,
+  // with the credit card fee, and saves the payment to Card Payments.
+  const [sendingLink, setSendingLink] = useState(false);
+  const sendPayLink = async () => {
+    if (!invoice?.Id || sendingLink) return;
+    setSendingLink(true);
+    try {
+      const token = await getShareToken(invoice.Id);
+      const url = `${window.location.origin}/pay?share=1&id=${encodeURIComponent(invoice.Id)}&token=${encodeURIComponent(token)}`;
+      const message = `${brand.name}: puede pagar su pedido #${invoice.Id} con tarjeta aquí / you can pay your order #${invoice.Id} by card here: ${url}`;
+      const demoNote = brand.demo ? " (Demo: this link only opens in this browser.)" : "";
+      if (navigator.share && /iphone|ipad|android/i.test(navigator.userAgent)) {
+        try {
+          await navigator.share({ text: message });
+          return;
+        } catch (err) {
+          if (err?.name === "AbortError") return;
+        }
+      }
+      if (await copyText(message)) {
+        Swal.fire({ title: "Pay link copied!", text: `Paste it in a text or email to the customer.${demoNote}\n\n${url}`, icon: "success", theme: "dark" });
+      } else {
+        Swal.fire({ title: "Send this link to the customer", text: url + demoNote, icon: "info", theme: "dark" });
+      }
+    } catch (err) {
+      Swal.fire({ title: "Couldn't make the pay link", text: friendlyMessage(err, "Check your connection and try again."), icon: "error", theme: "dark" });
+    } finally {
+      setSendingLink(false);
+    }
+  };
+
   const handlePaid = async (result) => {
     const { date, time } = getCurrentDateTime();
     let row;
@@ -381,6 +415,11 @@ export default function PayPage() {
                 <span className="font-semibold">{formatMoney(totalDue)}</span>
               </div>
               <CardPrices baseAmountCents={baseAmountCents} className="mt-2" />
+              {mode === "invoice" && invoice && baseAmountCents >= 50 && (
+                <button type="button" className="btn-3d justify-center w-full mt-3 disabled:opacity-60" onClick={sendPayLink} disabled={sendingLink}>
+                  <i className="fa-solid fa-paper-plane" aria-hidden="true"></i> {sendingLink ? "Making the link…" : "Send pay link to the customer"}
+                </button>
+              )}
             </div>
 
             <div className="field-group">

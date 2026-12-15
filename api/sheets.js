@@ -41,6 +41,9 @@ import { LEAD_ACTIONS, handleLeads } from "./_lib/leads.js";
 import { handleProjects } from "./_lib/projects.js";
 import { SHEETDB_LIMIT_MESSAGE, sheetdbFetch, sheetdbHeaders } from "./_lib/sheetdb.js";
 import { saleToInvoice } from "../src/lib/saleToOrder.js";
+import { orderStamp } from "./_lib/stamp.js";
+
+export { orderStamp };
 
 const READ_ACTIONS = {
   orders: () => "",
@@ -65,7 +68,8 @@ const READ_ACCESS = {
   cardPayments: ["search", "pay"],
   cardPaymentsFor: ["orders", "search", "pay"],
   eventSales: ["event"],
-  shareToken: ["orders", "search"],
+  // Pay with Card's "Send pay link" uses the same signed link token.
+  shareToken: ["orders", "search", "pay"],
 };
 const WRITE_ACCESS = {
   createOrder: ["orders"],
@@ -399,18 +403,8 @@ async function sheetGet(base, path) {
 // gets the server's time in the restaurant's time zone. The Id is never
 // written: an ARRAYFORMULA in the sheet's Id column numbers every row that
 // has a Date, and a value typed into that column would block it (#REF!).
-const ORDER_TIME_ZONE = process.env.ORDER_TIME_ZONE || "America/New_York";
 const ORDER_DATE = /^\d{2}\/\d{2}\/\d{4}$/;
 const ORDER_TIME = /^\d{1,2}:\d{2} [AP]M$/;
-
-export function orderStamp(now = new Date(), timeZone = ORDER_TIME_ZONE) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hour12: true })
-      .formatToParts(now)
-      .map((p) => [p.type, p.value])
-  );
-  return { Date: `${parts.month}/${parts.day}/${parts.year}`, Time: `${parts.hour}:${parts.minute} ${parts.dayPeriod.toUpperCase()}` };
-}
 
 function stampNewOrder(row) {
   delete row.Id;

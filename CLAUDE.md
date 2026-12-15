@@ -26,7 +26,11 @@ private addresses. Real secrets live in `.env.local` (not in git) and in Vercel 
 - The whole app and every `/api` endpoint are behind staff login (`api/_lib/auth.js`,
   HMAC-signed HttpOnly cookie). New endpoints must call `requireStaff()` (or
   `requireAccess(...)` for employee sections). New pages are gated by `StaffGate` in `App.jsx`.
-- Only public links: server-signed `/invoice?share=1&token=…` and `/catering?share=1&token=…`.
+- Only public links: server-signed `/invoice?share=1&token=…`, `/catering?share=1&token=…` and
+  the customer pay link `/pay?share=1&id=…&token=…` (CustomerPayPage, from Pay with Card's "Send pay
+  link"). The pay link's charge (`share-pay` / `share-record` in `api/create-payment-intent.js`)
+  always charges the order's balance computed server-side from the sheet, adds the credit fee
+  from Stripe's funding lookup, saves the CardPayments row itself, and rate-limits tries.
 - Employees log in with phone + 4-digit PIN, stored as scrypt hashes in the sheet's
   "Employees" tab (always keep employee credentials in the sheet). Per-section permissions
   live in its "Access" column — server map `api/_lib/permissions.js`, client mirror

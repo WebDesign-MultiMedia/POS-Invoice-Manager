@@ -13,6 +13,7 @@ const SearchPage = lazy(() => import("./pages/SearchPage.jsx"));
 const InvoicePage = lazy(() => import("./pages/InvoicePage.jsx"));
 const UpdatesPage = lazy(() => import("./pages/UpdatesPage.jsx"));
 const PayPage = lazy(() => import("./pages/PayPage.jsx"));
+const CustomerPayPage = lazy(() => import("./pages/CustomerPayPage.jsx"));
 const BroadcastPage = lazy(() => import("./pages/BroadcastPage.jsx"));
 const CateringCalcPage = lazy(() => import("./pages/CateringCalcPage.jsx"));
 const EventSalesPage = lazy(() => import("./pages/EventSalesPage.jsx"));
@@ -32,6 +33,9 @@ function StaffGate({ children }) {
   // The Catering Calculator's employee link: the page checks its signed
   // token with the server and shows only the calculator (no login).
   if (pathname === "/catering" && searchParams.get("share") === "1") return children;
+  // The customer's pay link from Pay with Card: the server checks its
+  // signed token and charges only that order's balance (no login).
+  if (pathname === "/pay" && searchParams.get("share") === "1") return children;
   if (status === "loading") return <AuthSplash />;
   if (status !== "in" && status !== "demo") return <LoginPage />;
   // Employees only open the sections the owner gave them (Team page), and
@@ -61,6 +65,12 @@ function NoAccess({ name, onLogout }) {
   );
 }
 
+// /pay is Pay with Card for staff, or the customer's pay link (share=1).
+function PayRoute() {
+  const [searchParams] = useSearchParams();
+  return searchParams.get("share") === "1" ? <CustomerPayPage /> : <PayPage />;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -73,7 +83,7 @@ export default function App() {
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/invoice" element={<InvoicePage />} />
                 <Route path="/updates" element={<UpdatesPage />} />
-                <Route path="/pay" element={<PayPage />} />
+                <Route path="/pay" element={<PayRoute />} />
                 <Route path="/event" element={<EventSalesPage />} />
                 <Route path="/employees" element={<EmployeesPage />} />
                 <Route path="/broadcast" element={<BroadcastPage />} />
