@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Elements } from "@stripe/react-stripe-js";
 import Layout from "../components/Layout.jsx";
+import ChristmasNight from "../components/ChristmasNight.jsx";
 import CardPaymentForm from "../components/CardPaymentForm.jsx";
 import DemoCardForm from "../components/DemoCardForm.jsx";
 import CardPrices from "../components/CardPrices.jsx";
 import { getSharedInvoice, recordCardPayment } from "../api/sheetdb.js";
 import { formatMoney, formatCardLabel, getCurrentDateTime } from "../lib/format.js";
 import { getStripe } from "../lib/stripeClient.js";
-import { getTheme } from "../lib/theme.js";
 import { getBrand } from "../lib/brand.js";
 import { friendlyMessage } from "../lib/errors.js";
 import { invoiceBalance, toCents } from "../lib/totals.js";
@@ -20,6 +20,9 @@ import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT } from "../lib/invoic
 // credit card with its fee) and a card form. The server charges the
 // order's real balance from the sheet (never an amount from this page) and
 // saves the payment to Card Payments. Opens in Spanish, with an EN switch.
+// Dressed like the invoice: the Christmas night behind (red sky, moon,
+// Santa's sleigh, snow, the town with Santa's truck) and a light paper card
+// with the red frame and gold line.
 export default function CustomerPayPage() {
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id") || "";
@@ -74,7 +77,7 @@ export default function CustomerPayPage() {
   };
 
   return (
-    <Layout>
+    <Layout backdrop={<ChristmasNight logo={brand.demo ? null : "/imgs/invoice/blfm-logo.png"} />}>
       <div className="w-full max-w-md flex flex-col gap-4">
         <div role="group" aria-label="Idioma / Language" className="self-center flex gap-1 p-1 rounded-full bg-white/90 shadow-depth-md">
           {INVOICE_LANGS.map((code) => (
@@ -90,12 +93,13 @@ export default function CustomerPayPage() {
           ))}
         </div>
 
-        <section className="glass-card p-6 flex flex-col gap-4 text-brand-navydeep">
+        <section className="paper-card xmas-paper p-6 flex flex-col gap-4 text-brand-navydeep">
           <header className="text-center">
             <p className="text-sm uppercase tracking-widest text-brand-navydeep/70">{brand.demo ? brand.name : "Buffet Lucia’s Fiesta Mexicana"}</p>
-            <h1 className="text-2xl font-semibold text-brand-navy mt-1">
-              <i className="fa-solid fa-credit-card text-brand-teal" aria-hidden="true"></i> {t.payTitle}
-            </h1>
+            <h1 className="font-receipt-title receipt-title text-3xl mt-1">{t.payTitle}</h1>
+            <p aria-hidden="true" className="receipt-flakes text-sm tracking-[0.6em] mt-1">
+              ❅ ❆ ❅ ❆ ❅
+            </p>
             {invoice && (
               <p className="text-sm mt-1">
                 {t.receipt} {invoice.Id}
@@ -165,7 +169,7 @@ export default function CustomerPayPage() {
                     <DemoCardForm baseAmountCents={dueCents} onPaid={handleDemoPaid} />
                   ) : (
                     <Elements stripe={getStripe()}>
-                      <CardPaymentForm baseAmountCents={dueCents} invoiceId={id} email={email.trim() || undefined} theme={getTheme()} onPaid={setPaid} shareToken={token} lang={lang} />
+                      <CardPaymentForm baseAmountCents={dueCents} invoiceId={id} email={email.trim() || undefined} theme="light" onPaid={setPaid} shareToken={token} lang={lang} />
                     </Elements>
                   )}
                 </>
@@ -174,6 +178,8 @@ export default function CustomerPayPage() {
           )}
         </section>
       </div>
+      {/* Room at the bottom so the snowy town behind the page shows. */}
+      <div className="xmas-town-room" aria-hidden="true"></div>
     </Layout>
   );
 }
