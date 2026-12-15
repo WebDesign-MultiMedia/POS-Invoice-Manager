@@ -27,7 +27,9 @@ describe("CardPrices", () => {
     expect(text).toContain("Debit card, prepaid or cash");
     expect(text).toContain("$1,720.00");
     expect(text).toContain("$1,771.60");
-    expect(text).toContain("$51.60 Card Processing Fee (3.0%)");
+    expect(text).toContain("Amount due$1,720.00");
+    expect(text).toContain("Card Processing Fee (3.0%)+ $51.60");
+    expect(text).toContain("Credit card total$1,771.60");
   });
 
   it("shows nothing when there's no amount yet", () => {

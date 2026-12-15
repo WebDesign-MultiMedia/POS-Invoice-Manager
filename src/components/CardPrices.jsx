@@ -19,16 +19,28 @@ export default function CardPrices({ baseAmountCents, className = "" }) {
             <i className="fa-solid fa-money-bill-wave text-brand-cactus w-5" aria-hidden="true"></i> Debit card, prepaid or cash
             <span className="block text-xs text-brand-navydeep/70 pl-5">No fee</span>
           </span>
-          <span className="font-bold text-lg tabular-nums">{formatMoney(debit.totalCents / 100)}</span>
+          <span className="font-bold text-lg tabular-nums whitespace-nowrap shrink-0">{formatMoney(debit.totalCents / 100)}</span>
         </div>
-        <div className="flex justify-between items-baseline gap-3 px-3 py-2 border-t border-brand-navydeep/15">
-          <span>
+        {/* The credit card price, broken down: the regular amount, the fee
+            added on top, and the total charged. */}
+        <div className="px-3 py-2 border-t border-brand-navydeep/15">
+          <p className="font-semibold">
             <i className="fa-solid fa-credit-card text-brand-teal w-5" aria-hidden="true"></i> Credit card
-            <span className="block text-xs text-brand-navydeep/70 pl-5">
-              Includes a {formatMoney(credit.surchargeCents / 100)} Card Processing Fee ({percent}%)
-            </span>
-          </span>
-          <span className="font-bold text-lg tabular-nums">{formatMoney(credit.totalCents / 100)}</span>
+          </p>
+          <div className="pl-5 mt-1 flex flex-col gap-0.5">
+            <div className="flex justify-between gap-3">
+              <span className="text-brand-navydeep/80">Amount due</span>
+              <span className="tabular-nums whitespace-nowrap shrink-0">{formatMoney(baseAmountCents / 100)}</span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-brand-navydeep/80">Card Processing Fee ({percent}%)</span>
+              <span className="tabular-nums whitespace-nowrap shrink-0">+ {formatMoney(credit.surchargeCents / 100)}</span>
+            </div>
+            <div className="flex justify-between items-baseline gap-3 pt-1 mt-0.5 border-t border-brand-navydeep/15">
+              <span className="font-semibold">Credit card total</span>
+              <span className="font-bold text-lg tabular-nums whitespace-nowrap shrink-0">{formatMoney(credit.totalCents / 100)}</span>
+            </div>
+          </div>
         </div>
       </div>
       <p className="text-xs text-brand-navydeep/75 mt-2">
