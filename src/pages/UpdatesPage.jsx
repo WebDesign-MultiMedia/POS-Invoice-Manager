@@ -11,7 +11,7 @@ export const UPDATES = [
     icon: "fa-truck-pickup",
     title: "Santa's truck has your logo",
     date: "2026-12-15",
-    body: "Santa's red truck driving along the bottom of the invoice page now has the Buffet Lucia's logo on its side.",
+    body: "Santa's red truck driving along the bottom of the invoice page now has the Buffet Lucia's logo on its door, right below Santa.",
   },
   {
     icon: "fa-note-sticky",
