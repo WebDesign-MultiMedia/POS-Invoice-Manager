@@ -27,7 +27,8 @@ const FLAKES = Array.from({ length: 48 }, (_, i) => {
 });
 
 // logo: the restaurant's logo, painted on Santa's truck (null in the demo).
-export default function ChristmasNight({ logo = null }) {
+// lang: the invoice's language, for the greeting on Santa's truck.
+export default function ChristmasNight({ logo = null, lang = "es" }) {
   return (
     <div className="xmas-sky no-print" aria-hidden="true">
       <div className="xmas-moon">
@@ -48,7 +49,7 @@ export default function ChristmasNight({ logo = null }) {
           {f.shape}
         </span>
       ))}
-      <ChristmasTown className="xmas-town" logo={logo} />
+      <ChristmasTown className="xmas-town" logo={logo} lang={lang} />
     </div>
   );
 }

@@ -60,7 +60,8 @@ function IceTree({ x, h }) {
 // Drawn facing left with its front bumper at (0, 0) on the ground; the
 // page flips it to drive right.
 // logo: the restaurant's logo on the truck's door, below Santa (or nothing).
-function SantaTruck({ logo }) {
+// words: the greeting on the back ("Feliz Navidad" / "Merry Christmas").
+function SantaTruck({ logo, words }) {
   return (
     <g>
       <ellipse cx="88" cy="10" rx="96" ry="7" fill="#0b3a46" opacity="0.18" />
@@ -85,15 +86,18 @@ function SantaTruck({ logo }) {
       <path d="M0 -14 C0 -30 6 -46 24 -46 H96 V-44 H186 C192 -44 194 -40 194 -34 V-14 C194 -8 190 -6 184 -6 H8 C3 -6 0 -9 0 -14 Z" fill="#e3262f" />
       <path d="M96 -44 V-10" stroke="#c41d26" strokeWidth="2.5" />
       {/* The truck is drawn facing left and flipped on the page, so the
-          words and the logo are flipped back here to read the right way. */}
-      <g transform="translate(294 0) scale(-1 1)">
-        <text x="153" y="-23" textAnchor="middle" textLength="80" lengthAdjust="spacingAndGlyphs" fontFamily="'Dancing Script', 'Brush Script MT', cursive" fontWeight="700" fontSize="20" fill="#ffffff" stroke="#8a0c1d" strokeWidth="2.2" paintOrder="stroke" strokeLinejoin="round">
-          Feliz Navidad
+          words and the logo are flipped back here to read the right way.
+          The words sit on a cream sign with room all around, clear of the
+          logo, the tail light and the wheel. */}
+      <g transform="translate(286 0) scale(-1 1)">
+        <rect x="102" y="-43" width="82" height="22" rx="7" fill="#fff8ec" stroke="#f2b632" strokeWidth="1.5" />
+        <text x="143" y="-27" textAnchor="middle" textLength="70" lengthAdjust="spacingAndGlyphs" fontFamily="'Dancing Script', 'Brush Script MT', cursive" fontWeight="700" fontSize="16" fill="#b3121f">
+          {words}
         </text>
       </g>
       {logo && (
         // On the door, just below Santa.
-        <image href={logo} x="49" y="-47" width="54" height="41" preserveAspectRatio="xMidYMid meet" transform="translate(152 0) scale(-1 1)" />
+        <image href={logo} x="50" y="-46" width="46" height="35" preserveAspectRatio="xMidYMid meet" transform="translate(146 0) scale(-1 1)" />
       )}
       <rect x="-3" y="-16" width="12" height="7" rx="2" fill="#d9d9d9" />
       <rect x="2" y="-36" width="8" height="6" rx="2" fill="#f8d66a" />
@@ -131,7 +135,9 @@ function TownTile() {
 
 // logo: the restaurant's logo for the truck (a picture path), or nothing
 // (the demo never shows the real logo).
-export default function ChristmasTown({ className = "", logo = null }) {
+// lang: "es" or "en", following the invoice's ES / EN switch.
+const GREETING = { es: "Feliz Navidad", en: "Merry Christmas" };
+export default function ChristmasTown({ className = "", logo = null, lang = "es" }) {
   return (
     <div className={className} aria-hidden="true">
       <div className="xmas-town-track">
@@ -141,7 +147,7 @@ export default function ChristmasTown({ className = "", logo = null }) {
       </div>
       <div className="xmas-truck">
         <svg viewBox="-10 -100 215 118" className="xmas-truck-art">
-          <SantaTruck logo={logo} />
+          <SantaTruck logo={logo} words={GREETING[lang] || GREETING.es} />
         </svg>
       </div>
     </div>

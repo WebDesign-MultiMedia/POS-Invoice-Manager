@@ -224,7 +224,7 @@ export default function InvoicePage() {
   const t = INVOICE_TEXT[lang];
 
   return (
-    <Layout backdrop={<ChristmasNight logo={brand.demo ? null : "/imgs/invoice/blfm-logo.png"} />}>
+    <Layout backdrop={<ChristmasNight logo={brand.demo ? null : "/imgs/invoice/blfm-logo.png"} lang={lang} />}>
       {!isShareView && (
         <SiteNav className="no-print mb-6" />
       )}

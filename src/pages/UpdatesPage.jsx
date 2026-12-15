@@ -11,7 +11,7 @@ export const UPDATES = [
     icon: "fa-truck-pickup",
     title: "Santa's truck: your logo and Feliz Navidad",
     date: "2026-12-15",
-    body: "Santa's red truck driving along the bottom of the invoice page now has the Buffet Lucia's logo on its door, right below Santa, and \"Feliz Navidad\" on the back.",
+    body: "Santa's red truck driving along the bottom of the invoice page now has the Buffet Lucia's logo on its door, right below Santa, and a greeting on a sign on the back: \"Feliz Navidad\" in Spanish, \"Merry Christmas\" when the invoice is switched to English.",
   },
   {
     icon: "fa-note-sticky",
