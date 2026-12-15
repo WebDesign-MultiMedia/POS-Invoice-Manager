@@ -80,8 +80,9 @@ Products. If a save fails because a tab or column is missing, tell the owner wha
 - Save PDF (`src/lib/invoicePdf.js`): iPhone printing always adds white margins, so the app draws
   one tall PDF page itself (red + snow, moon, the page's sleigh/town/truck SVGs rasterized, the
   card via html2canvas) and saves it with jsPDF (loaded only on tap).
-  The Print button does the same as letter pages (`buildPrintPdf`, cut at row/line bottoms
-  collected in html2canvas's onclone), opened in a tab opened on the tap, with autoPrint.
+  The Print button does the same as letter pages (`buildPrintPdf`), opened in a tab opened on
+  the tap, with autoPrint. Pages are cut only in gaps (`pickCut`, tested): zones collected in
+  html2canvas's onclone = every text line box, picture, and whole item rows / kept blocks.
 - Print CSS turns off all animations (otherwise the invoice prints blank). New entrance
   animations that start hidden must stay covered by that `@media print` rule.
 - Themes: blue (default), green, red, black, white, gray, plus developer themes terminal,

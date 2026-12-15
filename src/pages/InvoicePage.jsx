@@ -108,13 +108,13 @@ export default function InvoicePage() {
       // A tab we can't write to still gets the PDF below.
     }
     try {
-      const breaks = [];
-      const cardCanvas = await captureCard({ framed: false, breaks });
+      const zones = [];
+      const cardCanvas = await captureCard({ framed: false, zones });
       if (!cardCanvas) {
         tab?.close();
         return;
       }
-      const pdf = await buildPrintPdf(cardCanvas, document.querySelector(".xmas-sky"), breaks);
+      const pdf = await buildPrintPdf(cardCanvas, document.querySelector(".xmas-sky"), zones);
       if (tab) {
         tab.location.href = pdf.output("bloburl");
       } else {
@@ -137,9 +137,9 @@ export default function InvoicePage() {
   // The invoice card as a picture (html2canvas). framed: the saved image's
   // teal border; without it the card's own corners stay see-through (for
   // the Save PDF page, which draws the Christmas scene around it).
-  // breaks: when given, filled with the safe spots to cut the card into
-  // printed pages (CSS px from its top: the bottom of each row and line).
-  const captureCard = async ({ framed, breaks = null }) => {
+  // zones: when given, filled with where the card must not be cut into
+  // printed pages (every line of text, picture and item row).
+  const captureCard = async ({ framed, zones = null }) => {
     const card = cardRef.current;
     const wrap = wrapRef.current;
     if (!card || !wrap) return null;
@@ -205,10 +205,23 @@ export default function InvoicePage() {
             w.style.maxWidth = "703px";
             w.style.background = "transparent";
           }
-          if (w && breaks) {
+          if (w && zones) {
+            // Where the printed pages must not be cut (CSS px from the
+            // card's top): every line of text and every picture, plus whole
+            // item rows and the blocks kept together on screen too (the
+            // sign, terms and QR). See pickCut in lib/invoicePdf.js.
             const top = w.getBoundingClientRect().top;
-            for (const el of w.querySelectorAll("tr, p, li, dl, header, img, .receipt-balance, .break-inside-avoid")) {
-              breaks.push(el.getBoundingClientRect().bottom - top + 2);
+            const add = (rect, keep) => {
+              if (rect.height > 0) zones.push({ top: rect.top - top, bottom: rect.bottom - top, keep });
+            };
+            for (const el of w.querySelectorAll("tr, .break-inside-avoid, .receipt-balance, thead")) add(el.getBoundingClientRect(), true);
+            for (const el of w.querySelectorAll("img, svg, i")) add(el.getBoundingClientRect(), false);
+            const walker = doc.createTreeWalker(w, NodeFilter.SHOW_TEXT);
+            const range = doc.createRange();
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              if (!node.textContent.trim()) continue;
+              range.selectNodeContents(node);
+              for (const rect of range.getClientRects()) add(rect, false);
             }
           }
         },
