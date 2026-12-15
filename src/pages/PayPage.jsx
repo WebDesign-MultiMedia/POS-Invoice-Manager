@@ -17,6 +17,7 @@ import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
 import { invoiceBalance, toCents } from "../lib/totals.js";
+import CardPrices from "../components/CardPrices.jsx";
 
 // Two entry points into the same card-payment flow:
 //  - "amount": staff types a dollar figure on the spot (pop-up/street
@@ -379,10 +380,7 @@ export default function PayPage() {
                 <span className="text-brand-navydeep/80">Amount due</span>
                 <span className="font-semibold">{formatMoney(totalDue)}</span>
               </div>
-              <p className="text-xs text-brand-navydeep/75 mt-1">
-                Final total (including a Card Processing Fee of up to 3.0% for credit cards — debit cards are
-                exempt) is confirmed after your card is verified.
-              </p>
+              <CardPrices baseAmountCents={baseAmountCents} className="mt-2" />
             </div>
 
             <div className="field-group">

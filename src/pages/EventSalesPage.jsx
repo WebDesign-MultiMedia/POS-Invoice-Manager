@@ -26,6 +26,7 @@ import { friendlyMessage } from "../lib/errors.js";
 import { cartDeals, cartTotal as sumCart, toCents } from "../lib/totals.js";
 import { cardPaymentsNewestFirst } from "../lib/recentOrder.js";
 import { cartFromItems, cashChange, isUnpaid, newEventSaleId, quickCashOptions, saleEdit, summarizeSales } from "../lib/eventSales.js";
+import CardPrices from "../components/CardPrices.jsx";
 
 // Event Sales: checkout for a vendor event booth.
 //   1. Build the order: tap menu items or type an amount, optional name.
@@ -626,7 +627,7 @@ export default function EventSalesPage() {
 
             {method === "Card" && (
               <div className="flex flex-col gap-4">
-                <p className="text-xs text-brand-navydeep/75 text-center">Credit cards add a Card Processing Fee of up to 3.0%; debit cards are exempt.</p>
+                <CardPrices baseAmountCents={totalCents} />
                 <div className="field-group">
                   <label htmlFor="event-email" className="field-label">
                     <i className="fa-solid fa-envelope" aria-hidden="true"></i> Email for receipt (optional)
