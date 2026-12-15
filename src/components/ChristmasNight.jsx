@@ -1,6 +1,6 @@
 // The invoice page's Christmas night (screen only): a deep red sky, a big
 // moon, Santa's sleigh flying across from right to left (the reindeer lead),
-// a snowy town with Santa's red truck along the bottom, rows of dark red pine
+// a snowy town scrolling by with Santa's red truck driving along the bottom, rows of dark red pine
 // trees, falling snow and a snowy ground. Drawn here in SVG (no outside
 // pictures). Absolute, never fixed (fixed layers made iPhone scrolling snap
 // back), clipped so it never adds scrolling, hidden when printing.
@@ -9,7 +9,22 @@
 
 import ChristmasTown from "./ChristmasTown.jsx";
 
-const FLAKES = ["❅", "❆", "❄", "❅", "❆", "❄", "❅", "❆", "❄", "❅", "❆", "❄", "❅", "❆"];
+// Lots of snow down the whole page, so it never looks plain when you scroll:
+// 48 big flakes at set spots and speeds (the same every time), over three
+// layers of fine falling snow (.xmas-snow in index.css).
+const FLAKE_SHAPES = ["❅", "❆", "❄"];
+const FLAKES = Array.from({ length: 48 }, (_, i) => {
+  const duration = 12 + ((i * 7) % 10);
+  return {
+    shape: FLAKE_SHAPES[i % 3],
+    left: `${((i * 0.618034 + 0.05) % 1) * 100}%`,
+    size: `${0.9 + ((i * 0.37) % 1) * 1.1}rem`,
+    // Negative delays start each flake part-way down, so the page is full
+    // of snow straight away instead of all of it starting at the top.
+    animation: `xmas-fall ${duration}s linear ${-((i * 0.754878) % 1) * duration}s infinite, xmas-sway ${3 + (i % 3)}s ease-in-out ${-(i % 4)}s infinite`,
+    opacity: 0.55 + ((i * 0.29) % 1) * 0.45,
+  };
+});
 
 export default function ChristmasNight() {
   return (
@@ -24,9 +39,12 @@ export default function ChristmasNight() {
       <div className="xmas-sleigh">
         <SantaSleigh />
       </div>
+      <div className="xmas-snow"></div>
+      <div className="xmas-snow xmas-snow-2"></div>
+      <div className="xmas-snow xmas-snow-3"></div>
       {FLAKES.map((f, i) => (
-        <span key={i} className="xmas-flake">
-          {f}
+        <span key={i} className="xmas-flake" style={{ left: f.left, fontSize: f.size, animation: f.animation, opacity: f.opacity }}>
+          {f.shape}
         </span>
       ))}
       <ChristmasTown className="xmas-town" />

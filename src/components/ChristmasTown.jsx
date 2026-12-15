@@ -1,8 +1,10 @@
 // The snowy town along the bottom of the invoice page's Christmas night
 // (screen only, behind the invoice): a row of snowy houses with lit
-// windows, small icy trees, a snowy street, and Santa driving a red pickup
-// with a Christmas tree. Drawn here in SVG (no outside pictures); no sky of
-// its own, so the red night shows above the roofs.
+// windows, small icy trees and a snowy street, scrolling slowly from left
+// to right (the same stretch repeated so it never ends), and Santa driving
+// a red pickup with a Christmas tree across from left to right, wheels
+// turning. Drawn here in SVG (no outside pictures); no sky of its own, so
+// the red night shows above the roofs. Sizes come from --town-h (CSS).
 
 // One house: its left edge, width, wall height and colours.
 const HOUSES = [
@@ -54,12 +56,12 @@ function IceTree({ x, h }) {
   );
 }
 
-// Santa at the wheel of a red pickup with a Christmas tree in the back,
-// driving to the left. Its front bumper sits at (x, GROUND).
-function SantaTruck({ x }) {
-  const y = GROUND;
+// Santa at the wheel of a red pickup with a Christmas tree in the back.
+// Drawn facing left with its front bumper at (0, 0) on the ground; the
+// page flips it to drive right.
+function SantaTruck() {
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <g>
       <ellipse cx="88" cy="10" rx="96" ry="7" fill="#0b3a46" opacity="0.18" />
       {/* the tree in the back, lying on the bed with its top up and back */}
       <g transform="translate(112 -40) rotate(62)">
@@ -88,17 +90,21 @@ function SantaTruck({ x }) {
       {[42, 154].map((cx) => (
         <g key={cx}>
           <circle cx={cx} cy="-6" r="15" fill="#1d1d24" />
-          <circle cx={cx} cy="-6" r="8" fill="#d9d9d9" />
-          <circle cx={cx} cy="-6" r="3" fill="#9a9aa3" />
+          <g className="xmas-wheel">
+            <circle cx={cx} cy="-6" r="8" fill="#d9d9d9" />
+            <path d={`M${cx - 8} -6 H${cx + 8} M${cx} -14 V2`} stroke="#9a9aa3" strokeWidth="2" />
+            <circle cx={cx} cy="-6" r="3" fill="#9a9aa3" />
+          </g>
         </g>
       ))}
     </g>
   );
 }
 
-export default function ChristmasTown({ className = "" }) {
+// One stretch of town (700 wide); the page repeats it side by side.
+function TownTile() {
   return (
-    <svg viewBox="0 150 700 150" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden="true">
+    <svg viewBox="0 150 700 150" className="xmas-town-tile">
       {HOUSES.map((h) => (
         <House key={h.x} {...h} />
       ))}
@@ -107,7 +113,23 @@ export default function ChristmasTown({ className = "" }) {
       ))}
       <rect x="0" y={GROUND} width="700" height={300 - GROUND} fill="#ffffff" />
       <rect x="0" y={GROUND} width="700" height="3" fill="#dff4f8" />
-      <SantaTruck x={300} />
     </svg>
+  );
+}
+
+export default function ChristmasTown({ className = "" }) {
+  return (
+    <div className={className} aria-hidden="true">
+      <div className="xmas-town-track">
+        {[0, 1, 2, 3].map((i) => (
+          <TownTile key={i} />
+        ))}
+      </div>
+      <div className="xmas-truck">
+        <svg viewBox="-10 -100 215 118" className="xmas-truck-art">
+          <SantaTruck />
+        </svg>
+      </div>
+    </div>
   );
 }
