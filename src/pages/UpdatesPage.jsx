@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-credit-card",
+    title: "Both prices before paying by card",
+    date: "2026-12-15",
+    body: "Pay with Card and the Event Sales card checkout now show both prices in dollars before the card is charged: the debit, prepaid or cash price (no fee), and the credit card price broken down: the amount due, plus the Card Processing Fee, equals the credit card total. For a $1,720.00 order: $1,720.00 + $51.60 = $1,771.60.",
+  },
+  {
     icon: "fa-print",
     title: "Print: red to every edge, on normal paper",
     date: "2026-12-15",
