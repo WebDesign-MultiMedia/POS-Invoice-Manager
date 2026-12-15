@@ -7,6 +7,7 @@ import { SiteNav } from "../components/NavFab.jsx";
 import { getInvoiceById, getCardPaymentsForInvoice, getShareToken, getSharedInvoice } from "../api/sheetdb.js";
 import { toNumber, formatMoney, splitItems, formatQty } from "../lib/format.js";
 import ItemText from "../components/ItemText.jsx";
+import TextMeInvoice from "../components/TextMeInvoice.jsx";
 import { PDF_SCALE, buildPrintPdf, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
 import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn } from "../lib/invoiceText.js";
 import { getBrand } from "../lib/brand.js";
@@ -330,9 +331,12 @@ export default function InvoicePage() {
         </div>
       )}
       {isShareView && (
-        <p className="no-print text-xs uppercase tracking-widest text-white/85 mb-6">
+        <p className="no-print text-xs uppercase tracking-widest text-white/85 mb-3">
           <i className="fa-solid fa-lock"></i> {t.viewOnly(brand.name)}
         </p>
+      )}
+      {isShareView && invoice && (
+        <TextMeInvoice invoiceId={preselectedId} token={shareToken} lang={lang} brandName={brand.demo ? brand.name : "Buffet Lucia’s Fiesta Mexicana"} className="no-print mb-2" />
       )}
 
       {/* EN/ES: always opens in Spanish (also on the customer's link). */}
