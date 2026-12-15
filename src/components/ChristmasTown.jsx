@@ -1,17 +1,8 @@
-// The invoice's closing scene (prints and saves with the image too): a
-// starry teal night fading from the red above, a "Merry Christmas" badge
-// (Santa's hat over a ribbon, his beard below), a row of snowy houses, and
-// Santa driving a red pickup with a Christmas tree. Drawn here in SVG (no
-// outside pictures). Palette: teal #0e4452, red #a22532 / #e3262f, gold
-// #f2b632, ice blue #9fdff0.
-
-// Stars at fixed spots (the same on every invoice).
-// Spread evenly with golden-ratio steps, so they never line up in streaks.
-const STARS = Array.from({ length: 80 }, (_, i) => ({
-  x: ((i * 0.618034 + 0.11) % 1) * 700,
-  y: 24 + ((i * 0.754878 + 0.37) % 1) * 200,
-  r: i % 7 === 0 ? 1.8 : i % 3 === 0 ? 1.2 : 0.8,
-}));
+// The snowy town along the bottom of the invoice page's Christmas night
+// (screen only, behind the invoice): a row of snowy houses with lit
+// windows, small icy trees, a snowy street, and Santa driving a red pickup
+// with a Christmas tree. Drawn here in SVG (no outside pictures); no sky of
+// its own, so the red night shows above the roofs.
 
 // One house: its left edge, width, wall height and colours.
 const HOUSES = [
@@ -105,43 +96,9 @@ function SantaTruck({ x }) {
   );
 }
 
-// logo: the restaurant's logo, shown on Santa's beard under "CHRISTMAS"
-// ({ src, alt }), or nothing (the demo never shows the real logo). It's an
-// HTML <img> over the drawing, not an SVG <image>, so Save as Image
-// (html2canvas) and printing both include it.
-export default function ChristmasTown({ className = "", logo = null }) {
+export default function ChristmasTown({ className = "" }) {
   return (
-    <div className={`relative ${className}`}>
-      <Scene />
-      {logo && (
-        <img
-          src={logo.src}
-          alt={logo.alt}
-          className="absolute object-contain"
-          style={{ left: `${(350 - 50) / 7}%`, top: `${136 / 3}%`, width: `${100 / 7}%`, height: `${75 / 3}%` }}
-        />
-      )}
-    </div>
-  );
-}
-
-function Scene() {
-  return (
-    <svg viewBox="0 0 700 300" className="block w-full h-auto" role="img" aria-label="Merry Christmas: Santa drives through a snowy town">
-      <defs>
-        <linearGradient id="xmasTownSky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#a22532" />
-          <stop offset="0.16" stopColor="#3a3443" />
-          <stop offset="0.3" stopColor="#0e4452" />
-          <stop offset="1" stopColor="#0e4452" />
-        </linearGradient>
-      </defs>
-      <rect width="700" height="300" fill="url(#xmasTownSky)" />
-      {STARS.map((s, i) => (
-        <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#ffffff" opacity={s.r > 1 ? 0.95 : 0.7} />
-      ))}
-
-      {/* the town */}
+    <svg viewBox="0 150 700 150" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden="true">
       {HOUSES.map((h) => (
         <House key={h.x} {...h} />
       ))}
@@ -150,31 +107,7 @@ function Scene() {
       ))}
       <rect x="0" y={GROUND} width="700" height={300 - GROUND} fill="#ffffff" />
       <rect x="0" y={GROUND} width="700" height="3" fill="#dff4f8" />
-      {/* Merry Christmas badge: Santa's hat, a ribbon, the words, his beard */}
-      <g transform="translate(350 0)">
-        {/* Santa's beard, big enough to hold the restaurant's logo */}
-        <path d="M-62 128 C-60 176 -30 214 0 220 C30 214 60 176 62 128 C36 138 -36 138 -62 128 Z" fill="#9fdff0" />
-        <path d="M-60 128 C-58 170 -30 206 0 212 C30 206 58 170 60 128 C36 138 -36 138 -60 128 Z" fill="#ffffff" />
-        <path d="M-50 54 C-46 26 -22 12 4 14 C28 16 44 30 46 52 Z" fill="#e3262f" />
-        <path d="M-50 54 C-46 26 -22 12 -4 14 C-20 22 -30 36 -32 54 Z" fill="#c41d26" />
-        <path d="M-6 16 C-30 10 -52 18 -62 34" stroke="#e3262f" strokeWidth="14" strokeLinecap="round" fill="none" />
-        <circle cx="-66" cy="38" r="11" fill="#ffffff" />
-        <rect x="-56" y="50" width="112" height="22" rx="8" fill="#ffffff" />
-        <rect x="-56" y="66" width="112" height="6" rx="3" fill="#9fdff0" />
-        <path d="M-92 80 L-70 80 L-70 104 L-92 104 L-84 92 Z" fill="#c41d26" />
-        <path d="M92 80 L70 80 L70 104 L92 104 L84 92 Z" fill="#c41d26" />
-        <path d="M-74 78 H74 V100 C40 96 -40 96 -74 100 Z" fill="#e3262f" />
-        <text x="0" y="96" textAnchor="middle" fontFamily="'Titan One', 'Solway', sans-serif" fontSize="17" fill="#ffffff" letterSpacing="1">
-          MERRY
-        </text>
-        <text x="0" y="133" textAnchor="middle" fontFamily="'Titan One', 'Solway', sans-serif" fontSize="38" fill="#9fdff0" letterSpacing="1">
-          CHRISTMAS
-        </text>
-        <text x="0" y="130" textAnchor="middle" fontFamily="'Titan One', 'Solway', sans-serif" fontSize="38" fill="#ffffff" letterSpacing="1">
-          CHRISTMAS
-        </text>
-      </g>
-      <SantaTruck x={430} />
+      <SantaTruck x={300} />
     </svg>
   );
 }

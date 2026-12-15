@@ -1,10 +1,13 @@
 // The invoice page's Christmas night (screen only): a deep red sky, a big
-// moon, Santa's sleigh flying across from right to left (the reindeer lead), rows of dark red pine
+// moon, Santa's sleigh flying across from right to left (the reindeer lead),
+// a snowy town with Santa's red truck along the bottom, rows of dark red pine
 // trees, falling snow and a snowy ground. Drawn here in SVG (no outside
 // pictures). Absolute, never fixed (fixed layers made iPhone scrolling snap
 // back), clipped so it never adds scrolling, hidden when printing.
 // Palette: night red #a22532 / #8a0c1d, tree reds #6f0a18 / #520711,
 // teal #0e4452, gold #e7961e.
+
+import ChristmasTown from "./ChristmasTown.jsx";
 
 const FLAKES = ["❅", "❆", "❄", "❅", "❆", "❄", "❅", "❆", "❄", "❅", "❆", "❄", "❅", "❆"];
 
@@ -26,7 +29,7 @@ export default function ChristmasNight() {
           {f}
         </span>
       ))}
-      <span className="xmas-ground"></span>
+      <ChristmasTown className="xmas-town" />
     </div>
   );
 }

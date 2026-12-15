@@ -9,9 +9,9 @@ import { useAuth } from "../lib/auth.jsx";
 export const UPDATES = [
   {
     icon: "fa-truck-pickup",
-    title: "Invoice: a snowy Christmas town at the bottom",
+    title: "Invoice: a snowy Christmas town behind the invoice",
     date: "2026-12-15",
-    body: "The bottom of every invoice is now a Christmas scene: a starry night, a big \"Merry Christmas\" with Santa's hat and beard and the restaurant's logo on the beard, a row of snowy houses, and Santa driving a red pickup with a Christmas tree. It prints and saves with the image too.",
+    body: "Under the invoice, at the bottom of the page, is now a row of snowy houses with lit windows and Santa driving a red pickup with a Christmas tree. It's only on screen, behind the invoice: the invoice itself, printing and Save as Image are unchanged.",
   },
   {
     icon: "fa-sleigh",
