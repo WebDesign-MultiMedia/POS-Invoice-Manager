@@ -352,7 +352,11 @@ export default function InvoicePage() {
           their screen, not the page, so only cqw fits there. */}
       <div ref={wrapRef} data-receipt-wrap className="receipt-wrap tilt-wrap w-full max-w-[368px] sm:max-w-[703px] stagger-in print:w-full print:max-w-[100cqw]">
         <div ref={cardRef} className="paper-card receipt-card animate-unfold font-receipt px-4 pt-3.5 pb-0.5 sm:px-7 sm:pt-[19px] sm:pb-1 overflow-hidden print:px-[3.9829cqw] print:pt-[2.7027cqw] print:pb-[0.569cqw]">
-          {/* Header: logo top-left; name, then tagline over a centred hairline */}
+          {/* Header: logo top-left; name, then tagline over a centred hairline.
+              On the wide layout (and print, Save as Image, PDFs) the name
+              keeps the logo's width free on both sides, so it stays centred
+              and never runs into the logo; it stays on one line, shrinking
+              just enough to fit (FitText). */}
           <header className="relative">
             {brand.demo ? (
               <span className="absolute left-[-7px] top-0 sm:left-[-6px] w-[57px] h-[49px] sm:w-[100px] sm:h-[86px] flex items-center justify-center print:left-[-0.8535cqw] print:top-[0cqw] print:w-[14.2248cqw] print:h-[12.2333cqw]" aria-hidden="true">
@@ -367,8 +371,8 @@ export default function InvoicePage() {
                 />
               </span>
             )}
-            <p className="relative pl-[49px] sm:pl-0 mt-1 sm:mt-3 text-center font-receipt-title receipt-title text-[19px] sm:text-[30px] leading-tight print:pl-[0cqw] print:mt-[1.707cqw] print:text-[4.2674cqw]">
-              {brand.demo ? brand.name : "Buffet Lucia’s Fiesta Mexicana"}
+            <p className="relative flex pl-[49px] sm:px-[92px] mt-1 sm:mt-3 text-center font-receipt-title receipt-title text-[19px] sm:text-[28px] leading-tight print:px-[13.0868cqw] print:mt-[1.707cqw] print:text-[3.983cqw]">
+              <FitText>{brand.demo ? brand.name : "Buffet Lucia’s Fiesta Mexicana"}</FitText>
             </p>
             <p className="relative mx-[29px] sm:mx-[58px] mt-0.5 sm:mt-1.5 pb-1.5 sm:pb-[7px] text-center text-[10px] sm:text-[15px] uppercase sm:tracking-wider receipt-teal receipt-rule print:mx-[8.2504cqw] print:mt-[0.8535cqw] print:pb-[0.9957cqw] print:text-[2.1337cqw]">
               {brand.shortTagline} &bull; {brand.location}
@@ -627,7 +631,16 @@ function FitText({ children, className = "" }) {
       inner.style.fontSize = "1em";
       const room = outer.getBoundingClientRect().width - 1;
       const needed = inner.getBoundingClientRect().width;
-      if (room > 0 && needed > room) inner.style.fontSize = `${Math.max(FIT_MIN, Math.floor((room / needed) * 1000) / 1000)}em`;
+      if (room > 0 && needed > room) {
+        // Text doesn't shrink perfectly evenly (letter shapes snap to
+        // pixels), so check and step down a little more until it fits.
+        let size = Math.max(FIT_MIN, Math.floor((room / needed) * 1000) / 1000);
+        inner.style.fontSize = `${size}em`;
+        for (let i = 0; i < 12 && size > FIT_MIN && inner.getBoundingClientRect().width > room; i++) {
+          size = Math.max(FIT_MIN, Math.round((size - 0.01) * 1000) / 1000);
+          inner.style.fontSize = `${size}em`;
+        }
+      }
     };
     fit();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
@@ -638,7 +651,14 @@ function FitText({ children, className = "" }) {
     print?.addEventListener?.("change", fit);
     window.addEventListener("beforeprint", fit);
     window.addEventListener("afterprint", fit);
+    // Web fonts (the title's Titan One) arrive after the first fit and are
+    // wider than the stand-in font, so fit again once they're in.
+    let live = true;
+    document.fonts?.ready.then(() => live && fit());
+    document.fonts?.addEventListener?.("loadingdone", fit);
     return () => {
+      live = false;
+      document.fonts?.removeEventListener?.("loadingdone", fit);
       observer?.disconnect();
       print?.removeEventListener?.("change", fit);
       window.removeEventListener("beforeprint", fit);
