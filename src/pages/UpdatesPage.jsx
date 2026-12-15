@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-snowflake",
+    title: "The pay link gets the Christmas look",
+    date: "2026-12-15",
+    body: "The page your customer opens from the pay link now looks like the invoice: the red Christmas night with the moon, Santa's sleigh, falling snow and the snowy town with Santa's truck, and a light card with the red frame, a red title and a red Pay button.",
+  },
+  {
     icon: "fa-paper-plane",
     title: "Send the customer a pay link",
     date: "2026-12-15",

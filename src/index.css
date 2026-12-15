@@ -671,6 +671,43 @@
       box-shadow: 0 0 0 4px #ffffff, 0 24px 48px -12px rgba(40, 0, 6, 0.55), inset 0 0 0 3px #ffffff, inset 0 0 0 4px #e7961e;
     }
   }
+  /* The customer's pay page card (CustomerPayPage): the invoice's light
+     paper with its red frame and gold line, and a white edge on the red
+     Christmas night. */
+  .paper-card.xmas-paper {
+    background: linear-gradient(180deg, #ffffff 0%, #fdf7ee 100%);
+    border: 3px solid #a22532;
+    border-radius: 20px;
+    box-shadow: 0 0 0 4px #ffffff, 0 24px 48px -12px rgba(40, 0, 6, 0.55), inset 0 0 0 3px #ffffff, inset 0 0 0 4px #e7961e;
+    color: #12313a;
+    color-scheme: light;
+  }
+  .paper-card.xmas-paper::before,
+  .paper-card.xmas-paper::after {
+    display: none;
+  }
+  /* Its labels and boxes stay dark-on-white whatever theme is picked (the
+     dark themes would make them white-on-white on this light paper). */
+  .xmas-paper .field-label {
+    color: #2b3b4a !important;
+    opacity: 1 !important;
+  }
+  .xmas-paper .input-3d {
+    background: #ffffff !important;
+    color: #12313a !important;
+    border: 1px solid rgba(14, 68, 82, 0.28) !important;
+    box-shadow: inset 0 1px 2px rgba(14, 68, 82, 0.08) !important;
+  }
+  /* Buttons in Christmas red with a thin gold edge. */
+  .xmas-paper .btn-3d {
+    background: linear-gradient(180deg, #c22a3b 0%, #a22532 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 24px -10px rgba(120, 10, 25, 0.7), inset 0 0 0 1px #e7961e !important;
+  }
+  .xmas-paper .input-3d::placeholder {
+    color: #8a94a3 !important;
+    opacity: 1;
+  }
   .paper-card.receipt-card::before,
   .paper-card.receipt-card::after {
     display: none;
