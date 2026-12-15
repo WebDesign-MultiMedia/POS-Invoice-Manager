@@ -664,6 +664,13 @@
     box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 4px #e7961e;
     color: #12313a;
   }
+  /* On the red Christmas night: a snow-white edge and a soft shadow so the
+     card stands out (screen only; print keeps the plain red frame). */
+  @media screen {
+    .paper-card.receipt-card {
+      box-shadow: 0 0 0 4px #ffffff, 0 24px 48px -12px rgba(40, 0, 6, 0.55), inset 0 0 0 3px #ffffff, inset 0 0 0 4px #e7961e;
+    }
+  }
   .paper-card.receipt-card::before,
   .paper-card.receipt-card::after {
     display: none;
@@ -704,8 +711,9 @@
     color: #ffffff;
   }
 
-  /* The invoice page's snowy night sky (screen only, see SnowySky in
-     InvoicePage.jsx). Covers the whole page behind the content; absolute,
+  /* The invoice page's Christmas night (screen only, see ChristmasNight.jsx):
+     deep red sky, moon, Santa's sleigh flying across, pine trees, falling
+     snow, snowy ground. Covers the whole page behind the content; absolute,
      never fixed (iPhone scroll bounce), clipped so it adds no scrolling. */
   .xmas-sky {
     position: absolute;
@@ -714,9 +722,47 @@
     overflow: hidden;
     pointer-events: none;
     background:
-      radial-gradient(circle at 84% 9%, #fff6dc 0, #fff6dc 30px, rgba(255, 246, 220, 0.18) 32px, transparent 70px),
-      radial-gradient(ellipse at 50% 0%, #13586a 0%, transparent 60%),
-      linear-gradient(180deg, #0a323d 0%, #0e4452 55%, #155a6b 100%);
+      radial-gradient(ellipse at 50% 12%, #b12236 0%, transparent 55%),
+      linear-gradient(180deg, #8e0f20 0%, #a22532 30%, #8a0c1d 62%, #6b0915 100%);
+  }
+  .xmas-moon {
+    position: absolute;
+    left: 50%;
+    top: 40px;
+    width: 340px;
+    height: 340px;
+    margin-left: -170px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, #ffffff 0%, #f1efeb 45%, #dcd8d2 100%);
+    box-shadow: 0 0 60px 12px rgba(255, 240, 240, 0.18);
+  }
+  .xmas-crater {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(190, 184, 176, 0.38);
+  }
+  .xmas-trees {
+    position: absolute;
+    left: 0;
+    top: 230px;
+    width: 100%;
+    height: 340px;
+  }
+  .xmas-sleigh {
+    position: absolute;
+    top: 70px;
+    left: 0;
+    width: 520px;
+    height: 193px;
+    animation: xmas-fly 26s linear infinite, xmas-bob 2.4s ease-in-out infinite;
+  }
+  @keyframes xmas-fly {
+    from { transform: translateX(-560px); }
+    to { transform: translateX(calc(100vw + 40px)); }
+  }
+  @keyframes xmas-bob {
+    0%, 100% { margin-top: 0; }
+    50% { margin-top: 10px; }
   }
   .xmas-ground {
     position: absolute;
@@ -726,7 +772,7 @@
     height: 90px;
     background:
       radial-gradient(60% 100% at 20% 100%, #ffffff 98%, transparent 100%),
-      radial-gradient(55% 90% at 75% 100%, #f3f8fa 98%, transparent 100%);
+      radial-gradient(55% 90% at 75% 100%, #f3f0ee 98%, transparent 100%);
   }
   .xmas-flake {
     position: absolute;
@@ -739,18 +785,20 @@
     text-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
     animation: xmas-fall 11s linear infinite, xmas-sway 3s ease-in-out infinite;
   }
-  .xmas-flake:nth-child(1) { left: 4%; animation-delay: 0s, 0s; }
-  .xmas-flake:nth-child(2) { left: 12%; animation-delay: 3s, 1s; font-size: 1.4rem; }
-  .xmas-flake:nth-child(3) { left: 21%; animation-delay: 7s, 0.5s; }
-  .xmas-flake:nth-child(4) { left: 30%; animation-delay: 1.5s, 2s; font-size: 1.2rem; }
-  .xmas-flake:nth-child(5) { left: 39%; animation-delay: 9s, 1.5s; }
-  .xmas-flake:nth-child(6) { left: 48%; animation-delay: 5s, 0s; font-size: 1.5rem; }
-  .xmas-flake:nth-child(7) { left: 57%; animation-delay: 2.5s, 2.5s; }
-  .xmas-flake:nth-child(8) { left: 66%; animation-delay: 8s, 1s; font-size: 1.2rem; }
-  .xmas-flake:nth-child(9) { left: 74%; animation-delay: 4s, 0.5s; }
-  .xmas-flake:nth-child(10) { left: 82%; animation-delay: 6s, 2s; font-size: 1.4rem; }
-  .xmas-flake:nth-child(11) { left: 90%; animation-delay: 1s, 1.5s; }
-  .xmas-flake:nth-child(12) { left: 96%; animation-delay: 10s, 0s; font-size: 1.2rem; }
+  .xmas-flake:nth-of-type(1) { left: 4%; animation-delay: 0s, 0s; }
+  .xmas-flake:nth-of-type(2) { left: 11%; animation-delay: 3s, 1s; font-size: 1.4rem; }
+  .xmas-flake:nth-of-type(3) { left: 18%; animation-delay: 7s, 0.5s; }
+  .xmas-flake:nth-of-type(4) { left: 26%; animation-delay: 1.5s, 2s; font-size: 1.2rem; }
+  .xmas-flake:nth-of-type(5) { left: 33%; animation-delay: 9s, 1.5s; }
+  .xmas-flake:nth-of-type(6) { left: 41%; animation-delay: 5s, 0s; font-size: 1.5rem; }
+  .xmas-flake:nth-of-type(7) { left: 48%; animation-delay: 2.5s, 2.5s; }
+  .xmas-flake:nth-of-type(8) { left: 56%; animation-delay: 8s, 1s; font-size: 1.2rem; }
+  .xmas-flake:nth-of-type(9) { left: 63%; animation-delay: 4s, 0.5s; }
+  .xmas-flake:nth-of-type(10) { left: 70%; animation-delay: 6s, 2s; font-size: 1.4rem; }
+  .xmas-flake:nth-of-type(11) { left: 77%; animation-delay: 1s, 1.5s; }
+  .xmas-flake:nth-of-type(12) { left: 84%; animation-delay: 10s, 0s; font-size: 1.2rem; }
+  .xmas-flake:nth-of-type(13) { left: 91%; animation-delay: 6.5s, 1s; }
+  .xmas-flake:nth-of-type(14) { left: 97%; animation-delay: 3.5s, 2s; font-size: 1.3rem; }
   @keyframes xmas-fall {
     from { top: -8%; }
     to { top: 100%; }
@@ -759,13 +807,46 @@
     0%, 100% { transform: translateX(0); }
     50% { transform: translateX(40px); }
   }
+  /* Phones: a smaller moon and sleigh, trees a little higher. */
+  @media (max-width: 639px) {
+    .xmas-moon {
+      width: 210px;
+      height: 210px;
+      margin-left: -105px;
+      top: 60px;
+    }
+    .xmas-trees {
+      top: 170px;
+      height: 230px;
+    }
+    .xmas-sleigh {
+      top: 80px;
+      width: 300px;
+      height: 112px;
+      animation-duration: 18s, 2.4s;
+    }
+    @keyframes xmas-fly {
+      from { transform: translateX(-320px); }
+      to { transform: translateX(calc(100vw + 20px)); }
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .xmas-sleigh {
+      animation: none;
+      left: 50%;
+      transform: translateX(-50%);
+    }
     .xmas-flake {
       animation: none;
       top: auto;
     }
-    .xmas-flake:nth-child(odd) { top: 12%; }
-    .xmas-flake:nth-child(even) { top: 38%; }
+    .xmas-flake:nth-of-type(odd) { top: 12%; }
+    .xmas-flake:nth-of-type(even) { top: 38%; }
+  }
+
+  /* The Christmas wish at the bottom of the invoice (prints too). */
+  .receipt-wish {
+    color: #a22532;
   }
 
   /* ---------- 3D tilt ---------- */

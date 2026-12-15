@@ -11,6 +11,7 @@ import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
 import { invoiceBalance } from "../lib/totals.js";
 import { orderHoliday } from "../lib/orderOptions.js";
+import ChristmasNight, { SantaFace } from "../components/ChristmasNight.jsx";
 
 export default function InvoicePage() {
   const [searchParams] = useSearchParams();
@@ -219,7 +220,7 @@ export default function InvoicePage() {
   const t = INVOICE_TEXT.en;
 
   return (
-    <Layout backdrop={<SnowySky />}>
+    <Layout backdrop={<ChristmasNight />}>
       {!isShareView && (
         <SiteNav className="no-print mb-6" />
       )}
@@ -506,27 +507,19 @@ export default function InvoicePage() {
               </span>
             </div>
           )}
+
+          {/* A Christmas wish with Santa, closing the card (prints too). */}
+          <div className="break-inside-avoid flex items-center justify-center gap-2 mt-3 mb-3 sm:mt-4 sm:mb-4 print:gap-[1.138cqw] print:mt-[2.276cqw] print:mb-[2.276cqw]">
+            <SantaFace className="w-7 h-7 sm:w-10 sm:h-10 shrink-0 print:w-[5.69cqw] print:h-[5.69cqw]" />
+            <p className="text-center">
+              <span className="block font-receipt-title receipt-wish text-[15px] sm:text-[22px] leading-tight print:text-[3.1294cqw]">Merry Christmas!</span>
+              <span className="block receipt-flakes text-[9px] sm:text-[12px] tracking-[0.3em] print:text-[1.707cqw]" aria-hidden="true">❅ ❆ ❅ Happy New Year ❅ ❆ ❅</span>
+            </p>
+            <SantaFace className="w-7 h-7 sm:w-10 sm:h-10 shrink-0 -scale-x-100 print:w-[5.69cqw] print:h-[5.69cqw]" />
+          </div>
         </div>
       </div>
     </Layout>
-  );
-}
-
-// The invoice page's backdrop (screen only): a teal night sky, falling
-// snowflakes and a snowy ground, like a Christmas card. Absolute, never
-// fixed (fixed layers made iPhone scrolling snap back), and clipped so it
-// never adds scrolling.
-const FLAKES = ["❅", "❆", "❄", "❅", "❆", "❄", "❅", "❆", "❄", "❅", "❆", "❄"];
-function SnowySky() {
-  return (
-    <div className="xmas-sky no-print" aria-hidden="true">
-      {FLAKES.map((f, i) => (
-        <span key={i} className="xmas-flake">
-          {f}
-        </span>
-      ))}
-      <span className="xmas-ground"></span>
-    </div>
   );
 }
 
