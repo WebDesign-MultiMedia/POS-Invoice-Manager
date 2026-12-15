@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-truck-pickup",
+    title: "Santa's truck has your logo",
+    date: "2026-12-15",
+    body: "Santa's red truck driving along the bottom of the invoice page now has the Buffet Lucia's logo on its side.",
+  },
+  {
     icon: "fa-note-sticky",
     title: "Item notes in red",
     date: "2026-12-15",

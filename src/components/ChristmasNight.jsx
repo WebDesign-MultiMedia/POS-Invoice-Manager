@@ -26,7 +26,8 @@ const FLAKES = Array.from({ length: 48 }, (_, i) => {
   };
 });
 
-export default function ChristmasNight() {
+// logo: the restaurant's logo, painted on Santa's truck (null in the demo).
+export default function ChristmasNight({ logo = null }) {
   return (
     <div className="xmas-sky no-print" aria-hidden="true">
       <div className="xmas-moon">
@@ -47,7 +48,7 @@ export default function ChristmasNight() {
           {f.shape}
         </span>
       ))}
-      <ChristmasTown className="xmas-town" />
+      <ChristmasTown className="xmas-town" logo={logo} />
     </div>
   );
 }
