@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-file-pdf",
+    title: "Save PDF: the Christmas invoice, red to every edge",
+    date: "2026-12-15",
+    body: "The invoice has a new Save PDF button. It makes a one-page PDF with the whole invoice on the Christmas background (snow, the moon, Santa's sleigh and the town with Santa's truck), red right to the edges with no white border. Good for texting or emailing to customers. It uses the language showing (ES / EN).",
+  },
+  {
     icon: "fa-print",
     title: "Printed invoices get the Christmas look",
     date: "2026-12-15",

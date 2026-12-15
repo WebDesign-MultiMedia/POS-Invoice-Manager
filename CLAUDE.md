@@ -77,6 +77,9 @@ Products. If a save fails because a tab or column is missing, tell the owner wha
 - The invoice's Christmas scene (`ChristmasNight` / `ChristmasTown`) prints too: red named page
   `@page xmas` (red margins), static flake spots (`--print-top`), and the town in a band above
   the invoice on page 1 (never after it, so it can't add a page).
+- Save PDF (`src/lib/invoicePdf.js`): iPhone printing always adds white margins, so the app draws
+  one tall PDF page itself (red + snow, moon, the page's sleigh/town/truck SVGs rasterized, the
+  card via html2canvas) and saves it with jsPDF (loaded only on tap).
 - Print CSS turns off all animations (otherwise the invoice prints blank). New entrance
   animations that start hidden must stay covered by that `@media print` rule.
 - Themes: blue (default), green, red, black, white, gray, plus developer themes terminal,
