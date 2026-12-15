@@ -7,6 +7,7 @@ import { SiteNav } from "../components/NavFab.jsx";
 import { getInvoiceById, getCardPaymentsForInvoice, getShareToken, getSharedInvoice } from "../api/sheetdb.js";
 import { toNumber, formatMoney, splitItems, formatQty } from "../lib/format.js";
 import ItemText from "../components/ItemText.jsx";
+import { PDF_SCALE, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
 import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn } from "../lib/invoiceText.js";
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
@@ -103,10 +104,13 @@ export default function InvoicePage() {
   // unreadable block). The invoice card's entrance animation is often still
   // live (or its ancestor's `perspective` still active) when this is clicked,
   // so briefly neutralize both, capture, then restore.
-  const handleDownload = async () => {
+  // The invoice card as a picture (html2canvas). framed: the saved image's
+  // teal border; without it the card's own corners stay see-through (for
+  // the Save PDF page, which draws the Christmas scene around it).
+  const captureCard = async ({ framed }) => {
     const card = cardRef.current;
     const wrap = wrapRef.current;
-    if (!card || !wrap) return;
+    if (!card || !wrap) return null;
 
     const prevAnimation = card.style.animation;
     const prevTransform = card.style.transform;
@@ -141,9 +145,9 @@ export default function InvoicePage() {
       // proportioned, desktop-quality image.
       // The design frames the receipt on the snowy night teal (#0e4452):
       // capture the wrapper with that border so the saved image matches.
-      const canvas = await html2canvas(wrap, {
-        backgroundColor: "#0e4452",
-        scale: 2,
+      return await html2canvas(wrap, {
+        backgroundColor: framed ? "#0e4452" : null,
+        scale: PDF_SCALE,
         windowWidth: 900,
         useCORS: true,
         onclone: (doc) => {
@@ -157,24 +161,53 @@ export default function InvoicePage() {
             .no-print { display: none !important; }`;
           doc.head.appendChild(fix);
           const w = doc.querySelector("[data-receipt-wrap]");
-          if (w) {
+          if (w && framed) {
             // The border is added outside the card's full desktop width
             // (703px + 2 × 32px) so the card isn't squeezed by it.
             w.style.padding = "32px";
             w.style.maxWidth = "767px";
             w.style.background = "#0e4452";
           }
+          if (w && !framed) {
+            w.style.padding = "0";
+            w.style.maxWidth = "703px";
+            w.style.background = "transparent";
+          }
         },
       });
-      const link = document.createElement("a");
-      link.download = `invoice-${invoice?.Id || "order"}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
     } finally {
       metricsFix.remove();
       card.style.animation = prevAnimation;
       card.style.transform = prevTransform;
       wrap.style.perspective = prevPerspective;
+    }
+  };
+
+  const handleDownload = async () => {
+    const canvas = await captureCard({ framed: true });
+    if (!canvas) return;
+    const link = document.createElement("a");
+    link.download = `invoice-${invoice?.Id || "order"}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  };
+
+  // Save PDF: one tall page, Christmas red to every edge (iPhone printing
+  // always adds white margins). See lib/invoicePdf.js.
+  const [savingPdf, setSavingPdf] = useState(false);
+  const handleSavePdf = async () => {
+    if (savingPdf) return;
+    setSavingPdf(true);
+    try {
+      const cardCanvas = await captureCard({ framed: false });
+      if (!cardCanvas) return;
+      const page = await composeChristmasPage(cardCanvas, document.querySelector(".xmas-sky"));
+      await savePdf(page, `invoice-${invoice?.Id || "order"}.pdf`);
+    } catch (err) {
+      console.error("Save PDF failed:", err);
+      Swal.fire({ title: "PDF not saved", text: "Something went wrong making the PDF. Please try again.", icon: "error", theme: "dark" });
+    } finally {
+      setSavingPdf(false);
     }
   };
 
@@ -235,6 +268,9 @@ export default function InvoicePage() {
           </button>
           <button className="btn-3d" onClick={handleDownload}>
             <i className="fa-solid fa-download"></i> Save as Image
+          </button>
+          <button className="btn-3d disabled:opacity-60" onClick={handleSavePdf} disabled={savingPdf}>
+            <i className="fa-solid fa-file-pdf"></i> {savingPdf ? "Making PDF…" : "Save PDF"}
           </button>
           <button className="btn-3d" onClick={handleShare}>
             <i className="fa-solid fa-share-nodes"></i> Share
