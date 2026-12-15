@@ -140,19 +140,3 @@ function SantaSleigh() {
     </svg>
   );
 }
-
-// A small Santa face for the invoice itself (prints and saves as an image).
-export function SantaFace({ className = "" }) {
-  return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <circle cx="32" cy="36" r="16" fill="#f6c9a5" />
-      <path d="M16 38 C16 56 26 62 32 62 C38 62 48 56 48 38 C42 46 22 46 16 38 Z" fill="#ffffff" stroke="#e5e0d8" strokeWidth="1" />
-      <path d="M24 44 C28 40 31 42 32 44 C33 42 36 40 40 44 C36 48 33 46 32 46 C31 46 28 48 24 44 Z" fill="#f4f1ec" stroke="#e5e0d8" strokeWidth="0.8" />
-      <circle cx="32" cy="39" r="3.2" fill="#ee7d7d" />
-      <path d="M25 33 q2.5 -2.5 5 0 M34 33 q2.5 -2.5 5 0" stroke="#3b1d0c" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-      <path d="M15 27 C16 10 30 2 42 6 C52 10 58 20 58 32 L52 32 C50 22 46 18 40 18 L44 26 Z" fill="#c81e32" />
-      <rect x="13" y="22" width="38" height="9" rx="4.5" fill="#ffffff" stroke="#e5e0d8" strokeWidth="1" />
-      <circle cx="57" cy="34" r="5.5" fill="#ffffff" stroke="#e5e0d8" strokeWidth="1" />
-    </svg>
-  );
-}
