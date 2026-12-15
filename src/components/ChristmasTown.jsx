@@ -105,9 +105,29 @@ function SantaTruck({ x }) {
   );
 }
 
-export default function ChristmasTown({ className = "" }) {
+// logo: the restaurant's logo, shown on Santa's beard under "CHRISTMAS"
+// ({ src, alt }), or nothing (the demo never shows the real logo). It's an
+// HTML <img> over the drawing, not an SVG <image>, so Save as Image
+// (html2canvas) and printing both include it.
+export default function ChristmasTown({ className = "", logo = null }) {
   return (
-    <svg viewBox="0 0 700 300" className={className} role="img" aria-label="Merry Christmas: Santa drives through a snowy town">
+    <div className={`relative ${className}`}>
+      <Scene />
+      {logo && (
+        <img
+          src={logo.src}
+          alt={logo.alt}
+          className="absolute object-contain"
+          style={{ left: `${(350 - 50) / 7}%`, top: `${136 / 3}%`, width: `${100 / 7}%`, height: `${75 / 3}%` }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Scene() {
+  return (
+    <svg viewBox="0 0 700 300" className="block w-full h-auto" role="img" aria-label="Merry Christmas: Santa drives through a snowy town">
       <defs>
         <linearGradient id="xmasTownSky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#a22532" />
@@ -121,10 +141,20 @@ export default function ChristmasTown({ className = "" }) {
         <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#ffffff" opacity={s.r > 1 ? 0.95 : 0.7} />
       ))}
 
+      {/* the town */}
+      {HOUSES.map((h) => (
+        <House key={h.x} {...h} />
+      ))}
+      {[84, 152, 262, 346, 438, 510, 612].map((x, i) => (
+        <IceTree key={x} x={x} h={22 + (i % 3) * 6} />
+      ))}
+      <rect x="0" y={GROUND} width="700" height={300 - GROUND} fill="#ffffff" />
+      <rect x="0" y={GROUND} width="700" height="3" fill="#dff4f8" />
       {/* Merry Christmas badge: Santa's hat, a ribbon, the words, his beard */}
       <g transform="translate(350 0)">
-        <path d="M-48 132 C-40 160 -20 176 0 180 C20 176 40 160 48 132 C30 140 -30 140 -48 132 Z" fill="#ffffff" />
-        <path d="M-46 138 C-36 150 -30 156 -22 158 C-14 168 -6 172 0 172 C6 172 14 168 22 158 C30 156 36 150 46 138 C40 162 22 178 0 182 C-22 178 -40 162 -46 138 Z" fill="#9fdff0" />
+        {/* Santa's beard, big enough to hold the restaurant's logo */}
+        <path d="M-62 128 C-60 176 -30 214 0 220 C30 214 60 176 62 128 C36 138 -36 138 -62 128 Z" fill="#9fdff0" />
+        <path d="M-60 128 C-58 170 -30 206 0 212 C30 206 58 170 60 128 C36 138 -36 138 -60 128 Z" fill="#ffffff" />
         <path d="M-50 54 C-46 26 -22 12 4 14 C28 16 44 30 46 52 Z" fill="#e3262f" />
         <path d="M-50 54 C-46 26 -22 12 -4 14 C-20 22 -30 36 -32 54 Z" fill="#c41d26" />
         <path d="M-6 16 C-30 10 -52 18 -62 34" stroke="#e3262f" strokeWidth="14" strokeLinecap="round" fill="none" />
@@ -144,16 +174,6 @@ export default function ChristmasTown({ className = "" }) {
           CHRISTMAS
         </text>
       </g>
-
-      {/* the town */}
-      {HOUSES.map((h) => (
-        <House key={h.x} {...h} />
-      ))}
-      {[84, 152, 262, 346, 438, 510, 612].map((x, i) => (
-        <IceTree key={x} x={x} h={22 + (i % 3) * 6} />
-      ))}
-      <rect x="0" y={GROUND} width="700" height={300 - GROUND} fill="#ffffff" />
-      <rect x="0" y={GROUND} width="700" height="3" fill="#dff4f8" />
       <SantaTruck x={430} />
     </svg>
   );

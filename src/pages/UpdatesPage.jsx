@@ -11,7 +11,7 @@ export const UPDATES = [
     icon: "fa-truck-pickup",
     title: "Invoice: a snowy Christmas town at the bottom",
     date: "2026-12-15",
-    body: "The bottom of every invoice is now a Christmas scene: a starry night, a big \"Merry Christmas\" with Santa's hat and beard, a row of snowy houses, and Santa driving a red pickup with a Christmas tree. It prints and saves with the image too.",
+    body: "The bottom of every invoice is now a Christmas scene: a starry night, a big \"Merry Christmas\" with Santa's hat and beard and the restaurant's logo on the beard, a row of snowy houses, and Santa driving a red pickup with a Christmas tree. It prints and saves with the image too.",
   },
   {
     icon: "fa-sleigh",

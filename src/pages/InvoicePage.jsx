@@ -512,7 +512,7 @@ export default function InvoicePage() {
           {/* Closing scene, edge to edge along the bottom of the card:
               Merry Christmas badge, snowy town, Santa's truck (prints too). */}
           <div className="break-inside-avoid -mx-4 -mb-0.5 mt-3 sm:-mx-7 sm:-mb-1 sm:mt-4 leading-[0] print:mx-[-3.9829cqw] print:mb-[-0.569cqw] print:mt-[2.276cqw]">
-            <ChristmasTown className="block w-full h-auto" />
+            <ChristmasTown className="block w-full" logo={brand.demo ? null : { src: "/imgs/invoice/blfm-logo.png", alt: `${brand.name} logo` }} />
           </div>
         </div>
       </div>
