@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-print",
+    title: "Printed invoices get the Christmas look",
+    date: "2026-12-15",
+    body: "Printing an invoice now looks like the invoice link: Christmas red pages with snow, and a band on page 1 with the moon, Santa's sleigh and the snowy town with Santa's truck. Long item lists also flow onto the next page instead of jumping there whole.",
+  },
+  {
     icon: "fa-truck-pickup",
     title: "Santa's truck has your logo",
     date: "2026-12-15",

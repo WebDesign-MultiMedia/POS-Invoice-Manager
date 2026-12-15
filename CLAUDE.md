@@ -74,6 +74,9 @@ Products. If a save fails because a tab or column is missing, tell the owner wha
   never saved. Any new invoice text needs both languages.
 - Invoice: one `<tr>` per item (keeps Qty/Description aligned); card is `max-w-3xl` so the
   header doesn't wrap; html2canvas capture width is 900.
+- The invoice's Christmas scene (`ChristmasNight` / `ChristmasTown`) prints too: red named page
+  `@page xmas` (red margins), static flake spots (`--print-top`), and the town in a band above
+  the invoice on page 1 (never after it, so it can't add a page).
 - Print CSS turns off all animations (otherwise the invoice prints blank). New entrance
   animations that start hidden must stay covered by that `@media print` rule.
 - Themes: blue (default), green, red, black, white, gray, plus developer themes terminal,

@@ -1204,10 +1204,20 @@
 
 @media print {
   /* A small page margin; the invoice fills the width inside it. (Phones
-     may use their own print margins instead.) */
+     may use their own print margins instead.) The invoice's pages are the
+     named page "xmas", whose margins are Christmas red too, so the red
+     reaches the edges of the paper (browsers that can't colour margins
+     leave them white). */
   @page {
     size: 8.5in 11in;
     margin: 0.35in;
+  }
+  @page xmas {
+    margin: 0.3in;
+    background: #8e0f20;
+  }
+  html:has(.xmas-sky) body {
+    page: xmas;
   }
   /* The invoice fades/unfolds in on screen, starting from opacity: 0.
      Some browsers (Safari on iPhone/iPad in particular) restart CSS
@@ -1317,6 +1327,66 @@
   .receipt-card * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  /* The Christmas night prints too, like the invoice link: every page is
+     Christmas red with snow, and page 1 has the moon, Santa's sleigh and
+     the snowy town with Santa's truck in a band above the invoice. (The
+     town goes on top, not after the invoice, so it can never push onto a
+     page of its own.) Paper doesn't move, so everything gets a fixed spot.
+     The invoice itself stays light. */
+  html:has(.xmas-sky),
+  html:has(.xmas-sky) body,
+  html:has(.xmas-sky) .page-shell {
+    background: #8e0f20 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .xmas-sky,
+  .xmas-sky * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* One flat red on paper, so there's no colour step where the sky ends. */
+  .xmas-sky {
+    background: #8e0f20 !important;
+  }
+  /* Overlap the town's repeated stretches a hair, so no seam line prints. */
+  .xmas-town-tile {
+    margin-right: -1px;
+  }
+  html:has(.xmas-sky) main {
+    padding: 1.5in 0.45in 0.25in !important;
+  }
+  .xmas-moon {
+    top: 0.08in;
+    width: 1.2in;
+    height: 1.2in;
+    margin-left: -0.6in;
+  }
+  .xmas-trees {
+    display: none;
+  }
+  .xmas-sleigh {
+    left: auto;
+    right: 0.3in;
+    top: 0.05in;
+    width: 2.3in;
+    height: 0.85in;
+    margin-top: 0 !important;
+  }
+  .xmas-flake {
+    top: var(--print-top) !important;
+  }
+  .xmas-town {
+    --town-h: 1.05in;
+    top: 0.45in;
+    bottom: auto;
+  }
+  .xmas-truck {
+    left: 6%;
+  }
+  .xmas-town-room {
+    display: none;
   }
 }
 
