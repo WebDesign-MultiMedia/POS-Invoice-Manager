@@ -765,15 +765,17 @@
     0%, 100% { margin-top: 0; }
     50% { margin-top: 10px; }
   }
-  .xmas-ground {
+  /* The snowy town along the bottom (ChristmasTown.jsx), and the room
+     left under the invoice so it shows. */
+  .xmas-town {
     position: absolute;
-    left: -5%;
-    right: -5%;
+    left: 0;
     bottom: 0;
-    height: 90px;
-    background:
-      radial-gradient(60% 100% at 20% 100%, #ffffff 98%, transparent 100%),
-      radial-gradient(55% 90% at 75% 100%, #f3f0ee 98%, transparent 100%);
+    width: 100%;
+    height: clamp(150px, 24vw, 300px);
+  }
+  .xmas-town-room {
+    height: clamp(110px, 18vw, 230px);
   }
   .xmas-flake {
     position: absolute;
