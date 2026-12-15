@@ -706,6 +706,12 @@
   .receipt-cell-rule {
     border-color: rgb(14 68 82 / 0.35);
   }
+  /* An item's note (after "/" in Items): red italics, on the invoice
+     (prints too) and on Search. */
+  .item-note {
+    color: #c41d26;
+    font-style: italic;
+  }
   .receipt-balance {
     background: #a22532;
     color: #ffffff;

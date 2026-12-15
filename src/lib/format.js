@@ -127,6 +127,20 @@ export function splitItems(itemsStr) {
     });
 }
 
+// An item line's note: anything after a "/" ("Tacos / no onion" → name
+// "Tacos", note "no onion"), shown in red italics on the invoice. A slash
+// between two digits is a fraction, not a note ("Arroz 1/2 tray" stays
+// whole). The first note slash splits; later ones stay in the note.
+export function itemNote(text) {
+  const str = String(text ?? "");
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] !== "/") continue;
+    if (/\d/.test(str[i - 1] || "") && /\d/.test(str[i + 1] || "")) continue;
+    return { name: str.slice(0, i).trim(), note: str.slice(i + 1).trim() };
+  }
+  return { name: str.trim(), note: "" };
+}
+
 // The order form no longer asks staff to type an aggregate Quantity — it's
 // derived from the Items list itself (summing each line's parsed qty, so a
 // "2x Ensalada de frutas" line counts as 2) at submit time.

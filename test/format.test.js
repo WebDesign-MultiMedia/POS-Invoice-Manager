@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   formatDate,
+  itemNote,
   toDateInput,
   time12Hour,
   getCurrentDateTime,
@@ -128,5 +129,23 @@ describe("invoice items", () => {
 
   it("escapes regex characters in search text", () => {
     expect(new RegExp(escapeRegex("(347) 555-0100")).test("(347) 555-0100")).toBe(true);
+  });
+});
+
+describe("itemNote", () => {
+  it("anything after a slash is the note", () => {
+    expect(itemNote("Tacos de Chivo / no onion")).toEqual({ name: "Tacos de Chivo", note: "no onion" });
+    expect(itemNote("Arroz/extra spicy")).toEqual({ name: "Arroz", note: "extra spicy" });
+    expect(itemNote("Pozole / big pot / bring ladle")).toEqual({ name: "Pozole", note: "big pot / bring ladle" });
+  });
+
+  it("a fraction between digits isn't a note", () => {
+    expect(itemNote("Arroz 1/2 tray")).toEqual({ name: "Arroz 1/2 tray", note: "" });
+    expect(itemNote("Arroz 1/2 tray / no peas")).toEqual({ name: "Arroz 1/2 tray", note: "no peas" });
+  });
+
+  it("no slash, no note", () => {
+    expect(itemNote("Chicken Wrap")).toEqual({ name: "Chicken Wrap", note: "" });
+    expect(itemNote("")).toEqual({ name: "", note: "" });
   });
 });

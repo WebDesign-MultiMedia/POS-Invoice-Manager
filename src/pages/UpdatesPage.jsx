@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-note-sticky",
+    title: "Item notes in red",
+    date: "2026-12-15",
+    body: "In Items, write a note after a slash: \"2x Tacos / no onion\". On the invoice and in Search, the note shows in red italics next to the item. Half trays like \"1/2 tray\" aren't mistaken for a note.",
+  },
+  {
     icon: "fa-language",
     title: "Invoice in Spanish or English",
     date: "2026-12-15",

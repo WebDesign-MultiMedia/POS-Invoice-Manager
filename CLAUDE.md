@@ -53,6 +53,8 @@ Products. If a save fails because a tab or column is missing, tell the owner wha
 ## Data conventions
 - Order `Items` is free text with mixed formats (comma-separated or one per line, maybe `•`
   bullets / trailing commas). Always parse with `splitItems()` in `src/lib/format.js`.
+- Anything after a `/` in an item line is a note (`itemNote()` in `src/lib/format.js`, shown in red
+  italics by `ItemText`); a slash between digits (`1/2`) is a fraction, not a note.
 - A leading `Nx` means quantity: "2x Ensalada de frutas" = 2 of that item. Event Sales saves
   dish notes like `2x Taco de Chivo (no onion) ($10.00)`.
 - Old Orders rows only have Date (no DueDate).

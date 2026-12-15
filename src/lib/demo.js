@@ -139,7 +139,7 @@ function seed() {
     ["Riley Chen", "555-0107", "160 Willow Way", "Delivery", "2x Chicken Wrap, 2x Soup of the Day", "29.00", "0", "Cash", 12, "7:45 PM", ""],
     ["Jamie Owens", "555-0108", "22 Spruce Dr", "Pick-up", "4x Coffee, 2x Garden Salad", "26.00", "0", "Zelle", 18, "8:10 AM", ""],
     ["Avery Scott", "555-0109", "81 Aspen Blvd", "Delivery", "1x Veggie Burger, 1x Fries, 1x Lemonade", "17.50", "5", "Cash", 25, "5:30 PM", ""],
-    ["Drew Martin", "555-0110", "4 Poplar Pl", "Catering - Drop-off", "30x Chicken Wrap, 30x Iced Tea", "375.00", "150", "Zelle", 33, "11:00 AM", "School event"],
+    ["Drew Martin", "555-0110", "4 Poplar Pl", "Catering - Drop-off", "30x Chicken Wrap / no tomato, 30x Iced Tea / light ice", "375.00", "150", "Zelle", 33, "11:00 AM", "School event"],
     ["Alex Rivera", "555-0101", "12 Maple Ave", "Pick-up", "1x Classic Burger, 1x Coffee", "13.50", "0", "Cash", 41, "12:50 PM", ""],
     ["Quinn Harper", "555-0111", "290 Chestnut St", "Delivery", "2x Garden Salad, 2x Soup of the Day", "26.00", "0", "Cash", 52, "6:40 PM", ""],
   ].map(([Name, Contact, Address, PickupDelivery, Items, Cost, Deposit, Payment, ago, Time, Notes], i) => ({
