@@ -26,6 +26,8 @@
 //   leads / createLead / updateLead: Web Design & MultiMedia's own sheet,
 //   handled by api/_lib/leads.js
 //   GET ?action=projects: Web Design's GitHub projects (api/_lib/projects.js)
+//   weekendOrders / updateWeekendOrder: the website's weekend orders, their
+//   own sheet (api/_lib/weekend.js), the restaurant owner's login only
 //
 // Every action needs a login. Staff may use them all; an employee only the
 // ones their ticked sections allow (ACTION_ACCESS below, sections in
@@ -39,6 +41,7 @@ import { NO_ACCESS, isValidShareToken, readSessionInfo, sellerName, shareTokenFo
 import { can, canAny } from "./_lib/permissions.js";
 import { LEAD_ACTIONS, handleLeads } from "./_lib/leads.js";
 import { handleProjects } from "./_lib/projects.js";
+import { WEEKEND_ACTIONS, handleWeekend } from "./_lib/weekend.js";
 import { SHEETDB_LIMIT_MESSAGE, sheetdbFetch, sheetdbHeaders } from "./_lib/sheetdb.js";
 import { saleToInvoice } from "../src/lib/saleToOrder.js";
 import { orderStamp } from "./_lib/stamp.js";
@@ -450,6 +453,9 @@ export default async function handler(req, res) {
   if (LEAD_ACTIONS.includes(requested)) return handleLeads(req, res);
   // ...and its GitHub projects (api/_lib/projects.js).
   if (requested === "projects") return handleProjects(req, res);
+  // The website's weekend orders: their own sheet and SheetDB API, the
+  // restaurant owner's login only (api/_lib/weekend.js).
+  if (WEEKEND_ACTIONS.includes(requested)) return handleWeekend(req, res);
 
   const sheetId = process.env.SHEETDB_ID;
   if (!sheetId) {

@@ -41,6 +41,7 @@ const SECTIONS = [
   { to: "/search", title: "Search orders", icon: "fa-magnifying-glass", colorClass: "text-brand-teal", glowClass: "shadow-glow-teal" },
   { to: "/invoice", title: "View invoice", icon: "fa-file-invoice-dollar", colorClass: "text-brand-terracotta", glowClass: "shadow-glow-terracotta" },
   { to: "/pay", title: "Pay with Card", icon: "fa-credit-card", colorClass: "text-brand-cactus", glowClass: "shadow-glow-teal" },
+  { to: "/weekend", title: "Weekend orders", icon: "fa-calendar-week", colorClass: "text-brand-gold", glowClass: "shadow-glow-gold" },
   { to: "/event", title: "Event sales", icon: "fa-store", colorClass: "text-brand-terracotta", glowClass: "shadow-glow-terracotta" },
   { to: "/employees", title: "Team & permissions", icon: "fa-users", colorClass: "text-brand-teal", glowClass: "shadow-glow-teal" },
   { to: "/catering", title: "Catering calculator", icon: "fa-calculator", colorClass: "text-brand-gold", glowClass: "shadow-glow-gold" },

@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-calendar-week",
+    title: "Weekend orders from the website",
+    date: "2026-12-17",
+    body: "A new Weekend orders page shows the Saturday and Sunday orders customers send from the website. Tap Make order & invoice: the order form opens filled in, add the phone and price, and submit. Then the weekend order shows its order number, with buttons to view the invoice and take payment. Only the owner's login sees it.",
+  },
+  {
     icon: "fa-mobile-screen",
     title: "Text the invoice: type a phone number",
     date: "2026-12-15",

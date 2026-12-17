@@ -11,7 +11,8 @@ import { findSubmittedOrder, ordersNewestFirst } from "../lib/recentOrder.js";
 import { getBrand } from "../lib/brand.js";
 import { useAuth } from "../lib/auth.jsx";
 import ZelleQrCard from "../components/ZelleQrCard.jsx";
-import { readDraft, writeDraft, readDraftSource } from "../lib/orderDraft.js";
+import { readDraft, writeDraft, readDraftSource, readDraftWeekend, isBlankForm } from "../lib/orderDraft.js";
+import { setWeekendStatus } from "../api/weekend.js";
 import { friendlyMessage } from "../lib/errors.js";
 
 const INITIAL_FORM = {
@@ -122,11 +123,17 @@ export default function OrderFormPage() {
 
   // Set when the draft was filled in from a Catering Calculator quote.
   const [draftSource] = useState(() => (initialDraft ? readDraftSource() : null));
+  // Set when this draft came from a website weekend order (Weekend orders
+  // page): saving the order marks that weekend order "Orden #<id>".
+  const [weekendCode, setWeekendCode] = useState(() => (initialDraft ? readDraftWeekend() : null));
 
   // The new-order draft is kept while an order is being edited, and comes
   // back when the edit is saved or cancelled.
   useEffect(() => {
-    if (!editing) writeDraft(form);
+    if (editing) return;
+    writeDraft(form);
+    // A cleared form is no longer that weekend order.
+    if (isBlankForm(form)) setWeekendCode(null);
   }, [form, editing]);
 
   const startEdit = (order) => {
@@ -288,6 +295,12 @@ export default function OrderFormPage() {
       setSaving(false);
     }
 
+    if (weekendCode && saved) {
+      // The order is saved either way; if this fails the weekend order just
+      // stays "new" on the Weekend orders page.
+      setWeekendStatus(weekendCode, `Orden #${saved.Id}`).catch((err) => console.error("Couldn't mark the weekend order:", err));
+    }
+    setWeekendCode(null);
     setForm(INITIAL_FORM);
     setValidated(false);
     setRestored(false);

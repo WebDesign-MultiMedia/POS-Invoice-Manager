@@ -130,6 +130,12 @@ Products. If a save fails because a tab or column is missing, tell the owner wha
   /api/sheets; optional `GITHUB_USERNAME` / `GITHUB_TOKEN`; optional `VERCEL_TOKEN` adds live
   sites + Vercel-only projects; cached 10 min). Demo leads and
   projects in `src/lib/demoLeads.js`.
+- Weekend orders (`/weekend`): the Saturday/Sunday orders customers send from the restaurant
+  website (separate repo; Vercel project "blfm-weekend-orders" saves them to a "Pedidos" tab).
+  Read here through `/api/sheets` (`api/_lib/weekend.js`, `WEEKEND_SHEETDB_ID` env, optional
+  `WEEKEND_SHEETDB_TAB/USER/PASS`). Restaurant owner's login only (not employees, never Web
+  Design). "Make order & invoice" fills the order form (`weekendToOrderForm` in
+  `src/lib/weekendOrders.js`); saving it sets the row's Estado to "Orden #<id>".
 - Adding catalog products: the owner pastes Restaurant Depot listings; add rows to the
   Products tab. Check Item # for duplicates first; recompute per-oz/per-count prices.
   Don't download RD photos without asking.

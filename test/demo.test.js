@@ -156,6 +156,18 @@ describe("outside demo mode", () => {
   });
 });
 
+describe("weekend orders in the demo", () => {
+  it("are made up and never call the server", async () => {
+    const { fetchWeekendOrders, setWeekendStatus } = await import("../src/api/weekend.js");
+    const orders = await fetchWeekendOrders();
+    expect(orders.length).toBeGreaterThan(0);
+    expect(JSON.stringify(orders)).not.toMatch(/Buffet|Lucia|Fiesta|Bronx|BLFM|Unionport|Morrison|Chivo|Carnitas|Consom/i);
+    await setWeekendStatus(orders[0].Pedido, "Cancelado");
+    expect((await fetchWeekendOrders())[0].Estado).toBe("Cancelado");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
 describe("Web Design leads in the demo", () => {
   it("are made-up businesses and never call the server", async () => {
     const { fetchLeads, createLead } = await import("../src/api/leads.js");
