@@ -28,10 +28,14 @@
 //   GET ?action=projects: Web Design's GitHub projects (api/_lib/projects.js)
 //   weekendOrders / updateWeekendOrder: the website's weekend orders, their
 //   own sheet (api/_lib/weekend.js), the restaurant owner's login only
+//   POST { action: "weekendCheckout", ts, payload, sig }: the website's
+//   server (not a browser) turning a card weekend order into an order with
+//   a pay link; signed instead of logged in (api/_lib/weekendCheckout.js)
 //
 // Every action needs a login. Staff may use them all; an employee only the
 // ones their ticked sections allow (ACTION_ACCESS below, sections in
-// api/_lib/permissions.js). The one public action is:
+// api/_lib/permissions.js). Besides the signed weekendCheckout above, the
+// one public action is:
 //   GET  ?action=sharedInvoice&id=714&token=…
 // which serves a customer's read-only invoice link. It returns only that
 // one invoice and its card payments, and only with a valid signed token.
@@ -42,6 +46,7 @@ import { can, canAny } from "./_lib/permissions.js";
 import { LEAD_ACTIONS, handleLeads } from "./_lib/leads.js";
 import { handleProjects } from "./_lib/projects.js";
 import { WEEKEND_ACTIONS, handleWeekend } from "./_lib/weekend.js";
+import { handleWeekendCheckout } from "./_lib/weekendCheckout.js";
 import { SHEETDB_LIMIT_MESSAGE, sheetdbFetch, sheetdbHeaders } from "./_lib/sheetdb.js";
 import { saleToInvoice } from "../src/lib/saleToOrder.js";
 import { orderStamp } from "./_lib/stamp.js";
@@ -472,6 +477,13 @@ export default async function handler(req, res) {
 
     if (req.method === "GET" && params.get("action") === "sharedInvoice") {
       return await sharedInvoice(base, params, res);
+    }
+
+    // The restaurant website's server asking for a weekend order's card pay
+    // link. No login: it's signed with WEEKEND_LINK_SECRET instead
+    // (api/_lib/weekendCheckout.js).
+    if (req.method === "POST" && req.body?.action === "weekendCheckout") {
+      return await handleWeekendCheckout(req, res, base);
     }
 
     const session = await readSessionInfo(req);

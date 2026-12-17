@@ -31,6 +31,11 @@ private addresses. Real secrets live in `.env.local` (not in git) and in Vercel 
   link"). The pay link's charge (`share-pay` / `share-record` in `api/create-payment-intent.js`)
   always charges the order's balance computed server-side from the sheet, adds the credit fee
   from Stripe's funding lookup, saves the CardPayments row itself, and rate-limits tries.
+- One request without a login: `POST /api/sheets { action: "weekendCheckout" }`, from the
+  restaurant website's server only, HMAC-signed with `WEEKEND_LINK_SECRET` (same value in both
+  Vercel projects, max 5 minutes old). It reads the order from the weekend sheet itself, prices
+  it from `api/_lib/weekendPrices.js` (never from the request), and is idempotent per order.
+  Keep it that small (`api/_lib/weekendCheckout.js`).
 - Employees log in with phone + 4-digit PIN, stored as scrypt hashes in the sheet's
   "Employees" tab (always keep employee credentials in the sheet). Per-section permissions
   live in its "Access" column — server map `api/_lib/permissions.js`, client mirror
@@ -136,6 +141,11 @@ Products. If a save fails because a tab or column is missing, tell the owner wha
   `WEEKEND_SHEETDB_TAB/USER/PASS`). Restaurant owner's login only (not employees, never Web
   Design). "Make order & invoice" fills the order form (`weekendToOrderForm` in
   `src/lib/weekendOrders.js`); saving it sets the row's Estado to "Orden #<id>".
+  Card weekend orders: the website's server calls `weekendCheckout` (see Security) and the
+  customer gets their own invoice + pay link. Prices live in `api/_lib/weekendPrices.js`
+  (null = not set: the order saves and the customer is told the link will be sent). Priced
+  lines end in "($30.00)"; `itemPrice()` in `src/lib/format.js` reads them and the invoice shows
+  each line's amount.
 - Adding catalog products: the owner pastes Restaurant Depot listings; add rows to the
   Products tab. Check Item # for duplicates first; recompute per-oz/per-count prices.
   Don't download RD photos without asking.

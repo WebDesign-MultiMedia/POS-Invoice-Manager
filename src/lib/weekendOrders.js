@@ -13,25 +13,64 @@ export function weekendStatus(row) {
 
 // Platillos is one dish per line, written by the website as
 // "Carnitas: 2 lb", "Consomé: 1 media charola", "... 3 charolas enteras"
-// or "Consomé: 2". Each becomes an order line in the app's "Nx Item" form.
-export function weekendItemsText(platillos) {
-  return String(platillos ?? "")
+// or "Consomé: 2". parseWeekendLine reads one: { dish, unit, qty } with
+// unit "lb" | "media" (half tray) | "entera" (full tray) | "unit", or null.
+export function parseWeekendLine(line) {
+  const m = /^(.+?):\s*(.+)$/.exec(String(line ?? "").trim());
+  if (!m) return null;
+  const dish = m[1].trim();
+  const amount = m[2].trim();
+  let n;
+  if ((n = /^(\d+)\s*lbs?$/i.exec(amount))) return { dish, unit: "lb", qty: Number(n[1]) };
+  if ((n = /^(\d+)\s+medias?\s+charolas?$/i.exec(amount))) return { dish, unit: "media", qty: Number(n[1]) };
+  if ((n = /^(\d+)\s+charolas?\s+enteras?$/i.exec(amount))) return { dish, unit: "entera", qty: Number(n[1]) };
+  if ((n = /^(\d+)$/.exec(amount))) return { dish, unit: "unit", qty: Number(n[1]) };
+  return null;
+}
+
+const UNIT_WORDS = { lb: " (lb)", media: " (half tray)", entera: " (full tray)", unit: "" };
+const lineText = ({ dish, unit, qty }) => `${qty}x ${dish}${UNIT_WORDS[unit]}`;
+const weekendLines = (platillos) =>
+  String(platillos ?? "")
     .split("\n")
     .map((line) => line.trim())
-    .filter(Boolean)
+    .filter(Boolean);
+
+// Each dish line becomes an order line in the app's "Nx Item" form.
+export function weekendItemsText(platillos) {
+  return weekendLines(platillos)
     .map((line) => {
+      const parsed = parseWeekendLine(line);
+      if (parsed) return lineText(parsed);
       const m = /^(.+?):\s*(.+)$/.exec(line);
-      if (!m) return line;
-      const dish = m[1].trim();
-      const amount = m[2].trim();
-      let n;
-      if ((n = /^(\d+)\s*lbs?$/i.exec(amount))) return `${n[1]}x ${dish} (lb)`;
-      if ((n = /^(\d+)\s+medias?\s+charolas?$/i.exec(amount))) return `${n[1]}x ${dish} (half tray)`;
-      if ((n = /^(\d+)\s+charolas?\s+enteras?$/i.exec(amount))) return `${n[1]}x ${dish} (full tray)`;
-      if ((n = /^(\d+)$/.exec(amount))) return `${n[1]}x ${dish}`;
-      return `${dish} (${amount})`;
+      return m ? `${m[1].trim()} (${m[2].trim()})` : line;
     })
     .join("\n");
+}
+
+// Prices a weekend order from a price list { dish: { lb, media, entera,
+// unit } } in dollars (null = not set yet). Returns { items, total } with
+// items in the order form's priced form, "2x Carnitas (lb) ($30.00)", or
+// { missing: [...] } naming every line that has no price (the order then
+// can't be paid online yet).
+export function priceWeekendOrder(platillos, prices) {
+  const lines = weekendLines(platillos);
+  const missing = [];
+  let cents = 0;
+  const items = lines.map((line) => {
+    const parsed = parseWeekendLine(line);
+    const each = parsed ? prices?.[parsed.dish]?.[parsed.unit] : null;
+    if (!parsed || typeof each !== "number" || !(each > 0)) {
+      missing.push(line);
+      return null;
+    }
+    const lineCents = Math.round(each * 100) * parsed.qty;
+    cents += lineCents;
+    return `${lineText(parsed)} ($${(lineCents / 100).toFixed(2)})`;
+  });
+  if (!lines.length) return { missing: ["(no dishes)"] };
+  if (missing.length) return { missing };
+  return { items: items.join("\n"), total: (cents / 100).toFixed(2) };
 }
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -78,7 +117,7 @@ export function weekendToOrderForm(row) {
   ].filter(Boolean);
   return {
     Name: String(row.Nombre ?? "").trim(),
-    Contact: "",
+    Contact: String(row.Telefono ?? "").trim(),
     Address: delivery ? String(row.Direccion ?? "").trim() : place ? `Pick-up at ${place}` : "Pick-up",
     PickupDelivery: delivery ? "Delivery" : "Pick-up",
     Cost: "",

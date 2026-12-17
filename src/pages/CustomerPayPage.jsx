@@ -8,7 +8,7 @@ import DemoCardForm from "../components/DemoCardForm.jsx";
 import CardPrices from "../components/CardPrices.jsx";
 import TextMeInvoice from "../components/TextMeInvoice.jsx";
 import { getSharedInvoice, recordCardPayment } from "../api/sheetdb.js";
-import { formatMoney, formatCardLabel, getCurrentDateTime } from "../lib/format.js";
+import { formatMoney, formatCardLabel, getCurrentDateTime, splitItems, formatQty, itemPrice } from "../lib/format.js";
 import { getStripe } from "../lib/stripeClient.js";
 import { getBrand } from "../lib/brand.js";
 import { friendlyMessage } from "../lib/errors.js";
@@ -140,6 +140,20 @@ export default function CustomerPayPage() {
 
           {!paid && totals && (
             <>
+              {splitItems(invoice.Items).length > 0 && (
+                <ul className="text-sm divide-y divide-brand-navydeep/10" aria-label={t.description}>
+                  {splitItems(invoice.Items).map((item, i) => {
+                    const { text, amount } = itemPrice(item.text);
+                    return (
+                      <li key={i} className="flex gap-2 py-1">
+                        <span className="min-w-[2rem] shrink-0 text-right font-semibold tabular-nums">{formatQty(item.qty)}×</span>
+                        <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{text}</span>
+                        {amount !== null && <span className="shrink-0 tabular-nums">{formatMoney(amount)}</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
               <div className="text-sm">
                 <div className="flex justify-between py-1">
                   <span className="text-brand-navydeep/80">{t.subtotal}</span>

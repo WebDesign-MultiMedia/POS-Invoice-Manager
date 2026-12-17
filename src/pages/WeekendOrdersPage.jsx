@@ -189,6 +189,11 @@ function WeekendCard({ row, busy, onMake, onStatus }) {
           <i className="fa-solid fa-location-dot text-brand-teal" aria-hidden="true"></i> {row.Direccion}
         </p>
       )}
+      {row.Telefono && (
+        <p className="text-sm">
+          <i className="fa-solid fa-phone text-brand-teal" aria-hidden="true"></i> <a href={`tel:${row.Telefono.replace(/[^\d+]/g, "")}`} className="underline">{row.Telefono}</a>
+        </p>
+      )}
       {row.Notas && (
         <p className="text-sm whitespace-pre-line">
           <i className="fa-solid fa-note-sticky text-brand-gold" aria-hidden="true"></i> {row.Notas}

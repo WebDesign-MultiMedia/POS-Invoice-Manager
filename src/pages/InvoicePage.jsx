@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Swal from "sweetalert2";
 import html2canvas from "html2canvas";
 import Layout from "../components/Layout.jsx";
 import { SiteNav } from "../components/NavFab.jsx";
 import { getInvoiceById, getCardPaymentsForInvoice, getShareToken, getSharedInvoice } from "../api/sheetdb.js";
-import { toNumber, formatMoney, splitItems, formatQty } from "../lib/format.js";
+import { toNumber, formatMoney, splitItems, formatQty, itemPrice } from "../lib/format.js";
 import ItemText from "../components/ItemText.jsx";
 import TextMeInvoice from "../components/TextMeInvoice.jsx";
 import { PDF_SCALE, buildPrintPdf, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
@@ -302,6 +302,9 @@ export default function InvoicePage() {
 
   const brand = getBrand();
   const itemList = invoice ? splitItems(invoice.Items) : [];
+  // When every line carries its own amount (website weekend orders, Event
+  // Sales), each row shows it; otherwise the total sits on the first row.
+  const pricedLines = itemList.length > 0 && itemList.every((item) => itemPrice(item.text).amount !== null);
   // Card payments reduce the balance by their base Amount; the processing
   // fee was paid on top and never counts toward the order (lib/totals.js).
   const { cost, deposit, hasDeposit, balanceDue: totalDue } = invoiceBalance(invoice, cardPayments);
@@ -334,6 +337,16 @@ export default function InvoicePage() {
         <p className="no-print text-xs uppercase tracking-widest text-white/85 mb-3">
           <i className="fa-solid fa-lock"></i> {t.viewOnly(brand.name)}
         </p>
+      )}
+      {/* The customer's invoice link: a balance still owed on an order can be
+          paid by card right from here (the pay link, CustomerPayPage). */}
+      {isShareView && invoice && /^\d+$/.test(String(preselectedId || "")) && totalDue >= 0.5 && (
+        <Link
+          to={`/pay?share=1&id=${encodeURIComponent(preselectedId)}&token=${encodeURIComponent(shareToken || "")}`}
+          className="no-print mb-3 inline-flex items-center justify-center gap-2 rounded-full bg-[#a22532] px-6 py-3 text-base font-bold text-white shadow-depth-md"
+        >
+          <i className="fa-solid fa-credit-card" aria-hidden="true"></i> {t.payTitle} · {formatMoney(totalDue)}
+        </Link>
       )}
       {isShareView && invoice && (
         <TextMeInvoice invoiceId={preselectedId} token={shareToken} lang={lang} brandName={brand.demo ? brand.name : "Buffet Lucia’s Fiesta Mexicana"} className="paper-card xmas-paper no-print p-4 mb-3 w-full max-w-[368px] sm:max-w-md" />
@@ -526,13 +539,14 @@ export default function InvoicePage() {
                     <td
                       className={`px-2 align-top border-x-[0.5px] receipt-cell-rule print:px-[1.138cqw] ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : "pt-0.5 print:pt-[0.2845cqw]"} ${i === rows.length - 1 ? "pb-4 print:pb-[2.276cqw]" : ""}`}
                     >
-                      <ItemText text={item.text} />
+                      <ItemText text={pricedLines ? itemPrice(item.text).text : item.text} />
                     </td>
                     {/* The total sits on the first row only (not one cell
                         spanning every row), so a long list can break across
-                        printed pages instead of jumping whole to the next. */}
-                    <td className={`pl-1 sm:pr-1.5 text-right align-top font-bold receipt-teal print:pl-[0.569cqw] print:pr-[0.8535cqw] ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : ""}`}>
-                      {i === 0 ? formatMoney(cost) : ""}
+                        printed pages instead of jumping whole to the next.
+                        Priced lines show their own amount on each row. */}
+                    <td className={`pl-1 sm:pr-1.5 text-right align-top receipt-teal print:pl-[0.569cqw] print:pr-[0.8535cqw] ${pricedLines ? "" : "font-bold"} ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : "pt-0.5 print:pt-[0.2845cqw]"}`}>
+                      {pricedLines ? formatMoney(itemPrice(item.text).amount) : i === 0 ? formatMoney(cost) : ""}
                     </td>
                   </tr>
                 ))}

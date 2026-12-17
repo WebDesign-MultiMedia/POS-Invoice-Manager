@@ -21,28 +21,29 @@
 // employees, and never the Web Design account.
 //
 // The tab's headers (written by the website):
-//   Fecha | Pedido | Enviado | Dia | Servicio | Pago | Platillos | Direccion | Nombre | Notas | Idioma | Estado
+//   Fecha | Pedido | Enviado | Dia | Servicio | Pago | Platillos | Direccion | Nombre | Notas | Idioma | Estado | Telefono
+// (Telefono: the phone a card customer types; older rows may not have it)
 
 import { readSessionInfo } from "./auth.js";
 import { SHEETDB_LIMIT_MESSAGE, sheetdbFetch } from "./sheetdb.js";
 
 export const WEEKEND_ACTIONS = ["weekendOrders", "updateWeekendOrder"];
 
-export const WEEKEND_FIELDS = ["Fecha", "Pedido", "Enviado", "Dia", "Servicio", "Pago", "Platillos", "Direccion", "Nombre", "Notas", "Idioma", "Estado"];
+export const WEEKEND_FIELDS = ["Fecha", "Pedido", "Enviado", "Dia", "Servicio", "Pago", "Platillos", "Direccion", "Nombre", "Notas", "Idioma", "Estado", "Telefono"];
 
 const ORDER_CODE = /^[A-Z0-9]{4,8}$/;
 
 // Accept the bare id or the whole SheetDB address, like the website does.
-function sheetId() {
+export function weekendSheetId() {
   return String(process.env.WEEKEND_SHEETDB_ID || "")
     .trim()
     .replace(/^.*sheetdb\.io\/api\/v1\//i, "")
     .replace(/[/?#].*$/, "");
 }
 
-const tab = () => String(process.env.WEEKEND_SHEETDB_TAB || "Pedidos").trim() || "Pedidos";
+export const weekendTab = () => String(process.env.WEEKEND_SHEETDB_TAB || "Pedidos").trim() || "Pedidos";
 
-function headers() {
+export function weekendHeaders() {
   const h = { "Content-Type": "application/json" };
   const { WEEKEND_SHEETDB_USER: user, WEEKEND_SHEETDB_PASS: pass } = process.env;
   if (user && pass) h.Authorization = `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}`;
@@ -72,17 +73,17 @@ export async function handleWeekend(req, res) {
   const session = await readSessionInfo(req);
   if (!session) return res.status(401).json({ error: "Please log in" });
   if (session.role !== "staff") return res.status(403).json({ error: "Weekend orders are only on the restaurant owner's login." });
-  const id = sheetId();
+  const id = weekendSheetId();
   if (!id) {
     console.error("weekend: WEEKEND_SHEETDB_ID is not set");
     return res.status(500).json({ error: "The weekend orders sheet isn't connected yet (WEEKEND_SHEETDB_ID in Vercel)." });
   }
   const base = `https://sheetdb.io/api/v1/${encodeURIComponent(id)}`;
-  const sheet = `sheet=${encodeURIComponent(tab())}`;
+  const sheet = `sheet=${encodeURIComponent(weekendTab())}`;
 
   try {
     if (req.method === "GET") {
-      const response = await sheetdbFetch(`${base}?${sheet}`, { headers: headers() });
+      const response = await sheetdbFetch(`${base}?${sheet}`, { headers: weekendHeaders() });
       if (!response.ok) return failed(response, res);
       const rows = await response.json();
       const orders = (Array.isArray(rows) ? rows : [])
@@ -102,7 +103,7 @@ export async function handleWeekend(req, res) {
     if (!isValidEstado(estado)) return res.status(400).json({ error: "Invalid status" });
     const response = await sheetdbFetch(`${base}/Pedido/${encodeURIComponent(pedido)}?${sheet}`, {
       method: "PATCH",
-      headers: headers(),
+      headers: weekendHeaders(),
       body: JSON.stringify({ data: { Estado: estado } }),
     });
     if (response.status === 404) return res.status(404).json({ error: "That weekend order isn't in the sheet any more." });

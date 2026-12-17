@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-credit-card",
+    title: "Weekend card orders get their own pay link",
+    date: "2026-12-17",
+    body: "When a customer picks card on the website's weekend page, they type their phone and tap Get my payment link. Their order becomes an order here by itself (taken by Website), with each dish and its price, and they get their own invoice with a Pay by card button. Invoices now show each line's price when the lines have one. This starts once the weekend prices are set; until then they're told you'll send the link.",
+  },
+  {
     icon: "fa-calendar-week",
     title: "Weekend orders from the website",
     date: "2026-12-17",

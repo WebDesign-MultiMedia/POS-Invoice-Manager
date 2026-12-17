@@ -131,6 +131,17 @@ export function splitItems(itemsStr) {
 // "Tacos", note "no onion"), shown in red italics on the invoice. A slash
 // between two digits is a fraction, not a note ("Arroz 1/2 tray" stays
 // whole). The first note slash splits; later ones stay in the note.
+// A line may end with its own amount, the way Event Sales and website
+// weekend orders save them: "2x Carnitas (lb) ($30.00)" or a discount
+// "Deal (-$2.00)". Returns { text, amount } (amount in dollars), or amount
+// null when the line has none.
+export function itemPrice(text) {
+  const str = String(text ?? "");
+  const m = /^(.*?)\s*\((-?)\$([\d,]+(?:\.\d{1,2})?)\)\s*$/.exec(str);
+  if (!m) return { text: str, amount: null };
+  return { text: m[1], amount: Number(`${m[2]}${m[3].replace(/,/g, "")}`) };
+}
+
 export function itemNote(text) {
   const str = String(text ?? "");
   for (let i = 0; i < str.length; i++) {
