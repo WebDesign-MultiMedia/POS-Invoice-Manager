@@ -120,11 +120,11 @@ describe("weekend order to order form", () => {
 
   it("fills in the form for pick-up and delivery", () => {
     const pickup = weekendToOrderForm({ Fecha: "2026-12-17 10:00", Pedido: "ABC123", Enviado: "WhatsApp", Dia: "Sábado (1 Test St)", Servicio: "Para llevar", Pago: "Zelle", Platillos: "Test: 2", Nombre: "Pat", Notas: "No onion" });
-    expect(pickup).toMatchObject({ Name: "Pat", Address: "Pick-up at 1 Test St", PickupDelivery: "Pick-up", Payment: "Pending", Items: "2x Test", DueDate: "2026-12-19", Contact: "", Cost: "" });
+    expect(pickup).toMatchObject({ Name: "Pat", Address: "Pick-up at 1 Test St", PickupDelivery: "Weekend - Pick-up", Payment: "Pending", Items: "2x Test", DueDate: "2026-12-19", Contact: "", Cost: "" });
     expect(weekendToOrderForm({ Telefono: " 555-555-0100 " }).Contact).toBe("555-555-0100");
     expect(pickup.Notes).toMatch(/ABC123.*WhatsApp.*Will pay with Zelle.*No onion/);
     const delivery = weekendToOrderForm({ Dia: "Domingo (2 Test St)", Servicio: "Entrega a domicilio", Direccion: "9 Home Rd", Platillos: "Test: 1 lb" });
-    expect(delivery).toMatchObject({ Address: "9 Home Rd", PickupDelivery: "Delivery" });
+    expect(delivery).toMatchObject({ Address: "9 Home Rd", PickupDelivery: "Weekend - Delivery" });
   });
 
   it("reads the status", () => {

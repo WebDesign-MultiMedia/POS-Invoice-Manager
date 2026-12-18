@@ -7,12 +7,21 @@ import { SiteNav } from "../components/NavFab.jsx";
 import { fetchAllOrders, fetchAllCardPayments } from "../api/sheetdb.js";
 import ItemText from "../components/ItemText.jsx";
 import { formatDate, formatLongDate, formatMoney, parseStoredDate, escapeRegex, splitItems, formatQty, toDateInput } from "../lib/format.js";
-import { orderDay, orderHoliday } from "../lib/orderOptions.js";
+import { isWeekendOrder, orderDay, orderHoliday } from "../lib/orderOptions.js";
 import { parseCardPaymentOrder } from "../lib/menu.js";
 import { isDemo } from "../lib/demo.js";
 import { friendlyMessage } from "../lib/errors.js";
 import { ordersNewestFirst } from "../lib/recentOrder.js";
 import OrderTypeTotals from "../components/OrderTypeTotals.jsx";
+
+// Which orders the results show: all, only everyday customer orders, or
+// only weekend orders (saved from the Weekend order form).
+const KINDS = [
+  { key: "all", label: "All" },
+  { key: "customer", label: "Customer orders" },
+  { key: "weekend", label: "Weekend orders" },
+];
+const ofKind = (orders, kind) => (kind === "all" ? orders : orders.filter((o) => isWeekendOrder(o) === (kind === "weekend")));
 
 const SEARCH_FIELDS = {
   // The order's Id column: the number printed as Receipt # on the invoice.
@@ -74,6 +83,8 @@ export default function SearchPage() {
   const [resultSource, setResultSource] = useState("orders");
   // Set when a totals card listed its orders, e.g. "Catering · 2026".
   const [resultsTitle, setResultsTitle] = useState("");
+  const [kind, setKind] = useState("all");
+  const shown = results && resultSource === "orders" ? ofKind(results, kind) : results;
 
   const showTypeOrders = (title, orders, { soonestFirst = false } = {}) => {
     // Latest due date first; same-day orders by order number.
@@ -193,7 +204,23 @@ export default function SearchPage() {
           </div>
         )}
 
-        {status === "idle" && results !== null && results.length === 0 && (
+        {status === "idle" && results !== null && resultSource === "orders" && results.length > 0 && (
+          <div className="col-span-full flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Which orders to show">
+            {KINDS.map((k) => (
+              <button
+                key={k.key}
+                type="button"
+                aria-pressed={kind === k.key}
+                onClick={() => setKind(k.key)}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${kind === k.key ? "bg-brand-gold text-white" : "glass-panel text-brand-navydeep"}`}
+              >
+                {k.label} ({ofKind(results, k.key).length})
+              </button>
+            ))}
+          </div>
+        )}
+
+        {status === "idle" && shown !== null && shown.length === 0 && (
           <div className="col-span-full flex flex-col items-center gap-2 py-10 text-brand-muted/90 stagger-in">
             <i className="fa-solid fa-folder-open text-3xl text-brand-muted/90"></i>
             <p>{resultSource === "cardPayments" ? "No matching card payments found" : "No matching orders found"}</p>
@@ -305,7 +332,7 @@ export default function SearchPage() {
         {status === "idle" &&
           results !== null &&
           resultSource === "orders" &&
-          results.map((order, i) => (
+          shown.map((order, i) => (
             <TiltCard key={order.Id ?? i} maxDeg={4} className="glass-card p-5 stagger-in" delayMs={i * 70}>
               <div className="flex items-center justify-between mb-3">
                 <span className="text-brand-navy font-semibold">

@@ -3,6 +3,15 @@
 
 export const ORDER_TYPES = ["Delivery", "Pick-up", "Catering - Drop-off", "Catering - Setup & pickup later"];
 
+// Weekend orders (the website's Saturday/Sunday orders, or ones taken on
+// the Weekend order form) are saved with their own types, so they stay
+// apart from everyday customer orders. They still count as pick-ups and
+// deliveries in the Search page's totals.
+export const WEEKEND_PICKUP = "Weekend - Pick-up";
+export const WEEKEND_DELIVERY = "Weekend - Delivery";
+export const WEEKEND_TYPES = [WEEKEND_PICKUP, WEEKEND_DELIVERY];
+export const isWeekendOrder = (order) => /^weekend\b/i.test(String(order?.PickupDelivery ?? "").trim());
+
 // "Pending": nothing paid yet; staff change it once the customer pays.
 export const PAYMENT_OPTIONS = ["Cash", "Zelle", "Card", "Pending"];
 

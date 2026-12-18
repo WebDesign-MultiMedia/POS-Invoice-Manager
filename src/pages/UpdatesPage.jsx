@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-calendar-plus",
+    title: "Weekend orders have their own form",
+    date: "2026-12-18",
+    body: "Weekend orders now have their own Weekend order form, separate from the customer order form. Make order & invoice on the Weekend orders page opens it filled in, and the Weekend order form button starts one for a weekend order taken by phone. Pick Saturday or Sunday, pick-up or delivery, and tap + on each dish. When the dishes have prices, it adds up the total for you. Weekend orders still get an invoice and pay link, but they're listed under the weekend form instead of under Recent orders, and Search can show only customer orders or only weekend orders.",
+  },
+  {
     icon: "fa-credit-card",
     title: "Weekend card orders get their own pay link",
     date: "2026-12-17",

@@ -21,6 +21,7 @@ const EmployeesPage = lazy(() => import("./pages/EmployeesPage.jsx"));
 const ShoppingPage = lazy(() => import("./pages/ShoppingPage.jsx"));
 const WebDesignPage = lazy(() => import("./pages/WebDesignPage.jsx"));
 const WeekendOrdersPage = lazy(() => import("./pages/WeekendOrdersPage.jsx"));
+const WeekendOrderFormPage = lazy(() => import("./pages/WeekendOrderFormPage.jsx"));
 
 // Every page is staff-only, except a customer's read-only invoice link
 // (/invoice?id=…&token=…&share=1) and the Catering Calculator's employee
@@ -92,6 +93,7 @@ export default function App() {
                 <Route path="/shopping" element={<ShoppingPage />} />
                 <Route path="/webdesign" element={<WebDesignPage />} />
                 <Route path="/weekend" element={<WeekendOrdersPage />} />
+                <Route path="/weekend/new" element={<WeekendOrderFormPage />} />
               </Routes>
             </Suspense>
           </StaffGate>

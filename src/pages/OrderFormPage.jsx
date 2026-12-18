@@ -6,7 +6,7 @@ import TiltCard from "../components/TiltCard.jsx";
 import { SiteNav } from "../components/NavFab.jsx";
 import { deleteOrder, fetchAllOrders, fetchDeletedOrders, restoreOrder, submitOrder, updateOrder } from "../api/sheetdb.js";
 import { getCurrentDateTime, getTotalQuantity, formatQty, formatDate, formatLongDate, formatMoney, time12Hour, toDateInput, toNumber, toTimeInput } from "../lib/format.js";
-import { HOLIDAY_OPTIONS, ORDER_TYPES, PAYMENT_OPTIONS, REGULAR_ORDER, isCatering, isSetupCatering, orderDay, orderHoliday } from "../lib/orderOptions.js";
+import { HOLIDAY_OPTIONS, ORDER_TYPES, PAYMENT_OPTIONS, REGULAR_ORDER, isCatering, isSetupCatering, isWeekendOrder, orderDay, orderHoliday } from "../lib/orderOptions.js";
 import { findSubmittedOrder, ordersNewestFirst } from "../lib/recentOrder.js";
 import { getBrand } from "../lib/brand.js";
 import { useAuth } from "../lib/auth.jsx";
@@ -593,7 +593,8 @@ export default function OrderFormPage() {
       </TiltCard>
       </div>
 
-      <RecentOrders {...recent} editingId={editing?.Id} onEdit={canManage ? startEdit : null} onDelete={canManage ? handleDelete : null} />
+      {/* Weekend orders are listed on the Weekend order form instead. */}
+      <RecentOrders {...recent} orders={recent.orders.filter((o) => !isWeekendOrder(o))} editingId={editing?.Id} onEdit={canManage ? startEdit : null} onDelete={canManage ? handleDelete : null} />
       {canManage && <RecentlyDeleted {...deleted} onToggle={toggleDeleted} onRetry={loadDeleted} onRestore={handleRestore} />}
     </Layout>
   );

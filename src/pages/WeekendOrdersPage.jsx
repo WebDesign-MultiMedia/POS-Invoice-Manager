@@ -5,13 +5,14 @@ import Layout, { PageHeader } from "../components/Layout.jsx";
 import { SiteNav } from "../components/NavFab.jsx";
 import { fetchWeekendOrders, setWeekendStatus } from "../api/weekend.js";
 import { friendlyMessage } from "../lib/errors.js";
-import { hasDraft, writeDraft } from "../lib/orderDraft.js";
-import { isWeekendDelivery, weekendDay, weekendDueDate, weekendItemsText, weekendPayLabel, weekendStatus, weekendToOrderForm } from "../lib/weekendOrders.js";
+import { isWeekendDelivery, weekendDay, weekendDueDate, weekendItemsText, weekendPayLabel, weekendStatus } from "../lib/weekendOrders.js";
+import { readWeekendDraft, weekendRowToForm, writeWeekendDraft } from "../lib/weekendForm.js";
 import { formatLongDate, splitItems, formatQty } from "../lib/format.js";
 
 // Weekend orders sent from the restaurant website (the "Pedidos" tab of
 // its own sheet, see api/_lib/weekend.js). The restaurant owner's login
-// only. "Make order" opens the order form filled in from it; saving that
+// only. "Make order" opens the Weekend order form (WeekendOrderFormPage,
+// separate from the customer order form) filled in from it; saving that
 // order marks this one "Orden #<id>", and from then on it has an invoice
 // and can be paid like any other order.
 
@@ -65,19 +66,19 @@ export default function WeekendOrdersPage() {
   };
 
   const makeOrder = async (row) => {
-    if (hasDraft()) {
+    if (readWeekendDraft()) {
       const { isConfirmed } = await Swal.fire({
         ...ALERT,
         title: "Replace the order you started?",
-        text: "The order form has an order that isn't saved yet. Making this weekend order replaces it.",
+        text: "The weekend order form has an order that isn't saved yet. Making this one replaces it.",
         icon: "warning",
         showCancelButton: true,
         confirmButtonText: "Replace it",
       });
       if (!isConfirmed) return;
     }
-    writeDraft(weekendToOrderForm(row), `weekend order ${row.Pedido || row.Nombre}`, row.Pedido || null);
-    navigate("/");
+    writeWeekendDraft(weekendRowToForm(row), row.Pedido || null);
+    navigate("/weekend/new");
   };
 
   const counts = Object.fromEntries(TABS.map((t) => [t.key, (orders || []).filter((r) => weekendStatus(r).key === t.key).length]));
@@ -103,6 +104,9 @@ export default function WeekendOrdersPage() {
               {orders && <span className="tabular-nums opacity-80">({counts[t.key]})</span>}
             </button>
           ))}
+          <Link to="/weekend/new" className="btn-3d !py-2 !px-4 text-sm">
+            <i className="fa-solid fa-calendar-plus" aria-hidden="true"></i> Weekend order form
+          </Link>
           <button type="button" className="btn-3d !py-2 !px-4 text-sm" onClick={() => { setOrders(null); load(); }} aria-label="Check for new weekend orders">
             <i className="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Refresh
           </button>

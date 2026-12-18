@@ -1,3 +1,5 @@
+import { WEEKEND_DELIVERY, WEEKEND_PICKUP } from "./orderOptions.js";
+
 // Weekend orders from the restaurant website (see api/_lib/weekend.js):
 // how a "Pedidos" row reads, and how it fills in the order form.
 
@@ -28,8 +30,8 @@ export function parseWeekendLine(line) {
   return null;
 }
 
-const UNIT_WORDS = { lb: " (lb)", media: " (half tray)", entera: " (full tray)", unit: "" };
-const lineText = ({ dish, unit, qty }) => `${qty}x ${dish}${UNIT_WORDS[unit]}`;
+export const UNIT_WORDS = { lb: " (lb)", media: " (half tray)", entera: " (full tray)", unit: "" };
+export const lineText = ({ dish, unit, qty }) => `${qty}x ${dish}${UNIT_WORDS[unit]}`;
 const weekendLines = (platillos) =>
   String(platillos ?? "")
     .split("\n")
@@ -119,7 +121,7 @@ export function weekendToOrderForm(row) {
     Name: String(row.Nombre ?? "").trim(),
     Contact: String(row.Telefono ?? "").trim(),
     Address: delivery ? String(row.Direccion ?? "").trim() : place ? `Pick-up at ${place}` : "Pick-up",
-    PickupDelivery: delivery ? "Delivery" : "Pick-up",
+    PickupDelivery: delivery ? WEEKEND_DELIVERY : WEEKEND_PICKUP,
     Cost: "",
     Payment: "Pending",
     Deposit: "0",
@@ -172,6 +174,6 @@ export const DEMO_WEEKEND_ORDERS = [
     Nombre: "Sam Patel",
     Notas: "",
     Idioma: "EN",
-    Estado: "Orden #1003",
+    Estado: "Orden #1013",
   },
 ];

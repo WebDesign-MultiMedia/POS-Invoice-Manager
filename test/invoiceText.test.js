@@ -23,6 +23,8 @@ describe("invoice in Spanish and English", () => {
     for (const h of HOLIDAY_OPTIONS.filter((h) => h !== REGULAR_ORDER)) expect(holidayIn(h, "es")).toBeTruthy();
     expect(holidayIn("Christmas Eve", "es")).toBe("Nochebuena");
     expect(orderTypeIn("Pick-up", "es")).toBe("Para recoger");
+    expect(orderTypeIn("Weekend - Pick-up", "es")).toBe("Fin de semana - Para recoger");
+    expect(orderTypeIn("Weekend - Delivery", "es")).toBe("Fin de semana - Entrega a domicilio");
   });
 
   it("English and unknown values stay as saved", () => {

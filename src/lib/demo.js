@@ -142,6 +142,8 @@ function seed() {
     ["Drew Martin", "555-0110", "4 Poplar Pl", "Catering - Drop-off", "30x Chicken Wrap / no tomato, 30x Iced Tea / light ice", "375.00", "150", "Zelle", 33, "11:00 AM", "School event"],
     ["Alex Rivera", "555-0101", "12 Maple Ave", "Pick-up", "1x Classic Burger, 1x Coffee", "13.50", "0", "Cash", 41, "12:50 PM", ""],
     ["Quinn Harper", "555-0111", "290 Chestnut St", "Delivery", "2x Garden Salad, 2x Soup of the Day", "26.00", "0", "Cash", 52, "6:40 PM", ""],
+    // A weekend order (Weekend order form), from demo website order DEMO2B5.
+    ["Sam Patel", "555-0103", "Pick-up at 123 Example St", "Weekend - Pick-up", "2x Garden Salad (half tray) ($50.00)", "50.00", "0", "Pending", 4, "9:20 AM", "Weekend order DEMO2B5 from the website, sent by WhatsApp. Saturday pick-up at 123 Example St. Will pay with Card."],
   ].map(([Name, Contact, Address, PickupDelivery, Items, Cost, Deposit, Payment, ago, Time, Notes], i) => ({
     Id: String(1001 + i),
     Date: daysAgo(PickupDelivery.startsWith("Catering") ? ago + 4 : ago),

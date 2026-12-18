@@ -139,10 +139,14 @@ Products. If a save fails because a tab or column is missing, tell the owner wha
   website (separate repo; Vercel project "blfm-weekend-orders" saves them to a "Pedidos" tab).
   Read here through `/api/sheets` (`api/_lib/weekend.js`, `WEEKEND_SHEETDB_ID` env, optional
   `WEEKEND_SHEETDB_TAB/USER/PASS`). Restaurant owner's login only (not employees, never Web
-  Design). "Make order & invoice" fills the order form (`weekendToOrderForm` in
-  `src/lib/weekendOrders.js`); saving it sets the row's Estado to "Orden #<id>".
+  Design). Weekend orders have their own form, separate from the customer order form:
+  `/weekend/new` (`WeekendOrderFormPage`, logic in `src/lib/weekendForm.js`, own sessionStorage
+  draft). "Make order & invoice" opens it filled in; saving sets the row's Estado to
+  "Orden #<id>". They still save to the Orders tab, with type "Weekend - Pick-up" /
+  "Weekend - Delivery" (`isWeekendOrder()` in `src/lib/orderOptions.js`): hidden from the
+  customer form's Recent orders, listed on the weekend form, filterable on Search.
   Card weekend orders: the website's server calls `weekendCheckout` (see Security) and the
-  customer gets their own invoice + pay link. Prices live in `api/_lib/weekendPrices.js`
+  customer gets their own invoice + pay link. Prices live in `src/lib/weekendPrices.js` (re-exported by `api/_lib/weekendPrices.js`; demo has its own `DEMO_WEEKEND_PRICES`)
   (null = not set: the order saves and the customer is told the link will be sent). Priced
   lines end in "($30.00)"; `itemPrice()` in `src/lib/format.js` reads them and the invoice shows
   each line's amount.

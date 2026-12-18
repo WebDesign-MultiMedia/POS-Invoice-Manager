@@ -26,6 +26,8 @@ const ORDER_TYPES_ES = {
   "Catering - Drop-off": "Catering - Entrega",
   "Catering - Setup & pickup later": "Catering - Montaje y recogida después",
   Catering: "Catering",
+  "Weekend - Pick-up": "Fin de semana - Para recoger",
+  "Weekend - Delivery": "Fin de semana - Entrega a domicilio",
 };
 const HOLIDAYS_ES = {
   "New Year's Day": "Año Nuevo",

@@ -37,6 +37,18 @@ describe("demo mode", () => {
     expect(document.title).toBe(DEMO_BRAND.pageTitle);
   });
 
+  it("the weekend order form uses the demo's own dishes", async () => {
+    const { weekendMenu } = await import("../src/lib/weekendForm.js");
+    const dishes = JSON.stringify(weekendMenu());
+    expect(dishes).not.toMatch(/Chivo|Carnitas|Consomé/);
+    expect(dishes).toMatch(/Pulled Pork/);
+    const orders = await sheetdb.fetchAllOrders();
+    expect(JSON.stringify(orders.filter((o) => /^Weekend/.test(o.PickupDelivery)))).not.toMatch(/Chivo|Carnitas|Consomé|Unionport/);
+    endDemo();
+    expect(JSON.stringify(weekendMenu())).toMatch(/Carnitas/);
+    startDemo();
+  });
+
   it("the catering calculator uses the demo's own menu", () => {
     const names = JSON.stringify(getCateringMenu());
     expect(names).not.toMatch(/Chivo|Carnitas|Mole|Pernil|charola/i);

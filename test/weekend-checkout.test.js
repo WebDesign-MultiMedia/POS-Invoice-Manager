@@ -130,7 +130,7 @@ describe("weekend card checkout", () => {
       Contact: "555-555-0100",
       Cost: "107.00",
       Payment: "Pending",
-      PickupDelivery: "Pick-up",
+      PickupDelivery: "Weekend - Pick-up",
       DueDate: "12/19/2026",
       TakenBy: "Website",
       Items: "2x Test Meat (lb) ($30.00)\n1x Test Meat (half tray) ($60.00)\n2x Test Soup ($17.00)",

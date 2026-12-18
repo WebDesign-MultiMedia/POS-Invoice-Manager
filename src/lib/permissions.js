@@ -35,6 +35,7 @@ const ROUTE_ACCESS = {
   "/employees": ["staff"],
   // The website's weekend orders: the restaurant owner's login only.
   "/weekend": ["staff"],
+  "/weekend/new": ["staff"],
   // Each business sees its own updates there (UpdatesPage).
   "/updates": [...SECTION_INFO.map((s) => s.key), WEB_DESIGN_INFO.key],
 };
