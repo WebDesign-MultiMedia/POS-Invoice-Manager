@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-image",
+    title: "Bigger logo on the link preview",
+    date: "2026-12-21",
+    body: "The Christmas picture that shows when you text an invoice or pay link now has a much bigger logo next to the restaurant's name.",
+  },
+  {
     icon: "fa-truck",
     title: "Delivery fee",
     date: "2026-12-21",
