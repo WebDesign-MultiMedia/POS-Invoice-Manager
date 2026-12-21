@@ -20,6 +20,17 @@
       "destination": "/api/invoice-preview"
     },
     {
+      "source": "/pay",
+      "has": [
+        {
+          "type": "query",
+          "key": "share",
+          "value": "1"
+        }
+      ],
+      "destination": "/api/invoice-preview"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

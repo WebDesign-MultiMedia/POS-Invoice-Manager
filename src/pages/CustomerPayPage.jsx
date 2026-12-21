@@ -85,7 +85,7 @@ export default function CustomerPayPage() {
   };
 
   return (
-    <Layout backdrop={<ChristmasNight logo={brand.demo ? null : "/imgs/invoice/blfm-logo.png"} />}>
+    <Layout showTheme={false} backdrop={<ChristmasNight logo={brand.demo ? null : "/imgs/invoice/blfm-logo.png"} />}>
       <div className="w-full max-w-md flex flex-col gap-4">
         <div role="group" aria-label="Idioma / Language" className="self-center flex gap-1 p-1 rounded-full bg-white/90 shadow-depth-md">
           {INVOICE_LANGS.map((code) => (
