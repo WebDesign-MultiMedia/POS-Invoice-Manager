@@ -6,7 +6,7 @@ import { sheetdbBase, sheetdbHeaders } from "./_lib/sheetdb.js";
 // are served from, so a text message's link preview shows the invoice
 // instead of just the app's name. vercel.json rewrites only those share
 // links here. The preview picture is the Christmas invoice scene
-// (public/imgs/invoice-preview.jpg, 1200x630), shown large.
+// (public/imgs/invoice-preview-2.jpg, 1200x630), shown large.
 //
 // Message apps build the preview from the page's <meta> tags without
 // running any JavaScript, so this returns the app's normal index.html with
@@ -104,7 +104,7 @@ export default async function handler(req, res) {
     withPreview(html, {
       ...previewFor(invoice, id, { pay: new URL(req.url, origin).pathname === "/pay" }),
       url: `${origin}${req.url}`,
-      image: `${origin}/imgs/invoice-preview.jpg`,
+      image: `${origin}/imgs/invoice-preview-2.jpg`,
     })
   );
 }

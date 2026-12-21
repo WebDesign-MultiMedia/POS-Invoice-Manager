@@ -42,7 +42,7 @@ describe("invoice link preview", () => {
     expect(res.body).toContain("<title>Invoice #1013 · Ana &lt;López&gt;</title>");
     expect(res.body).toContain('<meta property="og:title" content="Invoice #1013 · Ana &lt;López&gt;" />');
     expect(res.body).toContain('content="Buffet Lucia Fiesta Mexicana · Total $240.00"');
-    expect(res.body).toContain('<meta property="og:image" content="https://pos.example.com/imgs/invoice-preview.jpg" />');
+    expect(res.body).toContain('<meta property="og:image" content="https://pos.example.com/imgs/invoice-preview-2.jpg" />');
     expect(res.body).toContain('<meta name="twitter:card" content="summary_large_image" />');
     expect(res.body).toContain('<div id="root"></div>'); // still the app
   });
@@ -51,7 +51,7 @@ describe("invoice link preview", () => {
     const res = mockRes();
     await handler(mockReq({ url: `/pay?share=1&id=1013&token=${shareTokenFor("1013")}`, headers: { host: "pos.example.com" } }), res);
     expect(res.body).toContain('<meta property="og:title" content="Pay invoice #1013 · Ana &lt;López&gt;" />');
-    expect(res.body).toContain('<meta property="og:image" content="https://pos.example.com/imgs/invoice-preview.jpg" />');
+    expect(res.body).toContain('<meta property="og:image" content="https://pos.example.com/imgs/invoice-preview-2.jpg" />');
   });
 
   it("a wrong token never looks up or shows customer details", async () => {
