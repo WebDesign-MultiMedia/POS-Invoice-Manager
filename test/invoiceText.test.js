@@ -47,3 +47,16 @@ describe("payment type on the invoice", () => {
     expect(paymentIn("", "es")).toBe("");
   });
 });
+
+describe("Christmas message", () => {
+  it("has the greeting in both languages, and the demo never names Lucy", async () => {
+    const { INVOICE_TEXT } = await import("../src/lib/invoiceText.js");
+    expect(INVOICE_TEXT.es.xmasGreeting).toBe("¡Feliz Navidad!");
+    expect(INVOICE_TEXT.es.xmasFrom).toContain("su amiga Lucy");
+    expect(INVOICE_TEXT.es.xmasThanks).toContain("que lo disfruten en familia");
+    for (const lang of ["es", "en"]) {
+      for (const key of ["xmasGreeting", "xmasFrom", "xmasFromDemo", "xmasThanks"]) expect(INVOICE_TEXT[lang][key]).toBeTruthy();
+      expect(INVOICE_TEXT[lang].xmasFromDemo).not.toMatch(/Lucy|Lucia/i);
+    }
+  });
+});

@@ -1720,3 +1720,25 @@ input.input-3d::-webkit-datetime-edit {
 .theme-terminal .field-label {
   font-family: "Iosevka Charon", ui-monospace, monospace;
 }
+
+/* Christmas message at the bottom of the invoice: a gold snowflake rule
+   with thin lines on each side, then the greeting in script. */
+.xmas-note-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  color: #e7961e;
+  letter-spacing: 0.2em;
+}
+.xmas-note-rule::before,
+.xmas-note-rule::after {
+  content: "";
+  flex: 1 1 0;
+  max-width: 7em;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e7961e);
+}
+.xmas-note-rule::after {
+  background: linear-gradient(90deg, #e7961e, transparent);
+}
