@@ -9,7 +9,7 @@ import { toNumber, formatMoney, splitItems, formatQty, itemPrice } from "../lib/
 import ItemText from "../components/ItemText.jsx";
 import TextMeInvoice from "../components/TextMeInvoice.jsx";
 import { PDF_SCALE, buildPrintPdf, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
-import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn } from "../lib/invoiceText.js";
+import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn, paymentIn } from "../lib/invoiceText.js";
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
@@ -467,6 +467,14 @@ export default function InvoicePage() {
           {orderHoliday(invoice) && (
             <p className="mt-2 mx-6 sm:mx-[30px] text-center text-[11px] sm:text-[16px] font-bold uppercase receipt-accent print:mt-[1.138cqw] print:mx-[4.2674cqw] print:text-[2.276cqw]">
               <i className="fa-solid fa-gift" aria-hidden="true"></i> {t.holidayOrder}: {holidayIn(orderHoliday(invoice), lang)}
+            </p>
+          )}
+
+          {/* How the order is paid (the order form's Payment: cash, Zelle,
+              card or not paid yet), in the invoice's language. */}
+          {String(invoice?.Payment ?? "").trim() && (
+            <p className="mt-1.5 mx-6 sm:mx-[30px] text-center text-[11px] sm:text-[15px] uppercase receipt-teal print:mt-[0.8535cqw] print:mx-[4.2674cqw] print:text-[2.1337cqw]">
+              <i className="fa-solid fa-wallet" aria-hidden="true"></i> {t.paymentMethod}: <span className="font-bold">{paymentIn(invoice.Payment, lang)}</span>
             </p>
           )}
 
