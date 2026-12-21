@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-utensils",
+    title: "\"Hacemos Comida Para Eventos\" on the invoice",
+    date: "2026-12-21",
+    body: "Under the Christmas message, every invoice now says Hacemos Comida Para Eventos (We Cater Events in English) with a link to BuffetLuciasFiestaMexicana.com that customers can tap.",
+  },
+  {
     icon: "fa-tree",
     title: "Christmas message on the invoice",
     date: "2026-12-21",

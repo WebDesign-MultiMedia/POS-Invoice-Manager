@@ -694,6 +694,17 @@ export default function InvoicePage() {
             </p>
             <p className="mt-0.5 text-[12px] font-bold sm:text-[16px] print:text-[2.276cqw]">{brand.demo ? t.xmasFromDemo : t.xmasFrom}</p>
             <p className="text-[11px] sm:text-[15px] print:text-[2.1337cqw]">{t.xmasThanks}</p>
+            {brand.website && (
+              <div className="mt-3 sm:mt-4 print:mt-[2.276cqw]">
+                <p className="font-receipt-title receipt-accent uppercase tracking-wide text-[13px] sm:text-[18px] print:text-[2.5605cqw]">
+                  <i className="fa-solid fa-utensils mr-1.5 text-[#e7961e]" aria-hidden="true"></i>
+                  {t.weCater}
+                </p>
+                <a href={brand.website.url} target="_blank" rel="noopener" className="inline-block mt-0.5 font-bold underline decoration-[#e7961e] decoration-2 underline-offset-4 text-[12px] sm:text-[16px] print:text-[2.276cqw] text-[#0e4452]">
+                  {brand.website.label}
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </div>
