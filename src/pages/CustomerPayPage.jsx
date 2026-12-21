@@ -172,7 +172,7 @@ export default function CustomerPayPage() {
                   </div>
                 )}
                 <div className="flex justify-between py-1 border-t border-brand-navydeep/15 mt-1 font-semibold">
-                  <span>{t.balanceDue}</span>
+                  <span>{totals.hasDeposit || totals.cardPaid > 0 ? t.balanceDue : t.totalDue}</span>
                   <span>{formatMoney(totals.balanceDue)}</span>
                 </div>
               </div>
