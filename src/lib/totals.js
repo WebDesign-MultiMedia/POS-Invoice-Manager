@@ -17,6 +17,56 @@ export function invoiceBalance(order, cardPayments = []) {
   return { cost, deposit, hasDeposit, cardPaid: roundCents(cardPaid), balanceDue };
 }
 
+// Delivery fee. The sheet's Cost is always the order's total (what the
+// balance, pay link and reports use); DeliveryFee is the part of it that's
+// the delivery fee, so the invoice can show it on its own line.
+export function deliveryFee(order) {
+  const fee = order ? toNumber(order.DeliveryFee) : NaN;
+  return !isNaN(fee) && fee > 0 ? roundCents(fee) : 0;
+}
+// The food / items part of the order: Cost less the delivery fee.
+export function itemsCost(order) {
+  const cost = order ? toNumber(order.Cost) || 0 : 0;
+  return Math.max(roundCents(cost - deliveryFee(order)), 0);
+}
+// The Cost to save from the order form: what was typed for the food plus
+// the delivery fee. With no fee, the typed Cost is saved as it is.
+export function costWithFee(cost, fee) {
+  const f = toNumber(fee);
+  if (isNaN(f) || f <= 0) return String(cost ?? "");
+  const c = toNumber(cost);
+  return isNaN(c) ? String(cost ?? "") : roundCents(c + f).toFixed(2);
+}
+
+// What each card payment on an order was for, in the same order as given:
+// "full" (paid the whole order at once), "deposit" (the first payment, not
+// all of it), "balance" (paid off what was left after the deposit / earlier
+// payments) or "payment" (a part payment in between). Worked out in the
+// order the payments were made, so the invoice can label them by itself.
+function paymentStamp(p) {
+  const [m, d, y] = String(p?.Date || "").split("/").map(Number);
+  const t = String(p?.Time || "").match(/(\d+):(\d+)\s*([AP]M)?/i);
+  let h = t ? Number(t[1]) % 12 : 0;
+  if (t && /p/i.test(t[3] || "")) h += 12;
+  return (y || 0) * 1e8 + (m || 0) * 1e6 + (d || 0) * 1e4 + h * 100 + (t ? Number(t[2]) : 0);
+}
+export function cardPaymentKinds(order, cardPayments = []) {
+  const list = cardPayments || [];
+  const { cost, deposit } = invoiceBalance(order, []);
+  const kinds = new Array(list.length);
+  let paid = deposit;
+  list
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => paymentStamp(a.p) - paymentStamp(b.p) || a.i - b.i)
+    .forEach(({ p, i }) => {
+      const amount = toNumber(p.Amount) || 0;
+      const clears = roundCents(cost - paid - amount) <= 0;
+      kinds[i] = clears ? (paid > 0 ? "balance" : "full") : paid > 0 ? "payment" : "deposit";
+      paid = roundCents(paid + amount);
+    });
+  return kinds;
+}
+
 // The deposit still owed on an order: its "Deposit due" (DepositDue, the
 // deposit asked for) less what's been paid so far (Deposit received + card
 // payments), never more than the balance. 0 when no deposit was asked for

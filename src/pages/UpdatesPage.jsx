@@ -8,6 +8,18 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-truck",
+    title: "Delivery fee",
+    date: "2026-12-21",
+    body: "The order form has a new Delivery fee box (optional). Type the food cost in Cost and the fee in Delivery fee: the order's total includes the fee, so the balance, deposit, pay link and Zelle QR all count it. The invoice shows Subtotal, Cargo por entrega (Delivery fee) and Total. Add a \"DeliveryFee\" column to the Orders tab in the sheet.",
+  },
+  {
+    icon: "fa-credit-card",
+    title: "Card payments labeled on the invoice",
+    date: "2026-12-21",
+    body: "When the rest of an order is paid by card (from the pay link or Pay with Card), the invoice now says so by itself: Saldo restante · Tarjeta de crédito, with the card and the date. A first card payment that isn't the whole amount shows as Depósito · Tarjeta, and one card payment for everything shows as Pago total · Tarjeta.",
+  },
+  {
     icon: "fa-image",
     title: "Christmas link previews, no theme button on the invoice",
     date: "2026-12-21",

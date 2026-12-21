@@ -164,6 +164,8 @@ function seed() {
     // A deposit to ask for on two catering orders, to try the pay link's
     // "Pay the deposit" choice (order 1010 still owes $100 of its $250).
     DepositDue: i === 9 ? "250" : i === 2 ? "150" : "",
+    // A delivery fee (part of Cost, the total) on order 1001.
+    DeliveryFee: i === 0 ? "5.00" : "",
     // One sample order sits in "Recently deleted" to try Restore on.
     Deleted: i === 7 ? `${daysAgo(1)} 4:15 PM by Demo` : "",
   }));
@@ -184,6 +186,24 @@ function seed() {
       PaymentIntentId: "demo_pi_1",
       Items: "",
       Note: "",
+    },
+    {
+      // Order 1006 paid its remaining balance by card after a Zelle deposit:
+      // the invoice shows "Saldo restante · Tarjeta de crédito".
+      InvoiceId: "1006",
+      Date: daysAgo(2),
+      Time: "10:40 AM",
+      Name: "Casey Nguyen",
+      Phone: "555-0106",
+      Email: "casey@example.com",
+      Amount: "215.00",
+      Fee: "6.45",
+      Total: "221.45",
+      Funding: "credit",
+      Card: "Mastercard •••• 4444",
+      PaymentIntentId: "demo_pi_4",
+      Items: "",
+      Note: "Paid from the invoice link",
     },
     {
       InvoiceId: cpId(0, "121530"),

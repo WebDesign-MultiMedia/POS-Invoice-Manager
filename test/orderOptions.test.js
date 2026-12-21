@@ -53,3 +53,34 @@ describe("depositOwed", () => {
     expect(depositOwed({ Cost: "1720", Deposit: "0", DepositDue: "" }, [])).toBe(0);
   });
 });
+
+describe("cardPaymentKinds", () => {
+  it("labels a card payment that pays off the rest as the remaining balance", async () => {
+    const { cardPaymentKinds } = await import("../src/lib/totals.js");
+    const order = { Cost: "290", Deposit: "75" };
+    expect(cardPaymentKinds(order, [{ Amount: "215", Date: "12/19/2026", Time: "10:40 AM" }])).toEqual(["balance"]);
+    expect(cardPaymentKinds({ Cost: "100", Deposit: "0" }, [{ Amount: "100" }])).toEqual(["full"]);
+    // Given newest first, still worked out in the order they were paid.
+    const two = [
+      { Amount: "60", Date: "12/20/2026", Time: "2:00 PM" },
+      { Amount: "40", Date: "12/20/2026", Time: "9:00 AM" },
+    ];
+    expect(cardPaymentKinds({ Cost: "100", Deposit: "" }, two)).toEqual(["balance", "deposit"]);
+    expect(cardPaymentKinds({ Cost: "100" }, [{ Amount: "20", Date: "01/02/2026" }, { Amount: "30", Date: "01/03/2026" }])).toEqual(["deposit", "payment"]);
+  });
+});
+
+describe("delivery fee", () => {
+  it("is part of Cost (the total), shown apart from the food", async () => {
+    const { costWithFee, deliveryFee, itemsCost, invoiceBalance } = await import("../src/lib/totals.js");
+    expect(costWithFee("32", "5")).toBe("37.00");
+    expect(costWithFee("32", "")).toBe("32");
+    expect(costWithFee("32", "0")).toBe("32");
+    const order = { Cost: "37.00", DeliveryFee: "5.00", Deposit: "10" };
+    expect(deliveryFee(order)).toBe(5);
+    expect(itemsCost(order)).toBe(32);
+    expect(invoiceBalance(order).balanceDue).toBe(27);
+    expect(deliveryFee({ Cost: "20" })).toBe(0);
+    expect(itemsCost({ Cost: "20" })).toBe(20);
+  });
+});
