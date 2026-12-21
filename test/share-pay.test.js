@@ -8,6 +8,10 @@ const stripeMock = vi.hoisted(() => ({
   paymentIntents: { create: vi.fn(), retrieve: vi.fn() },
   checkout: { sessions: { create: vi.fn(), retrieve: vi.fn(), expire: vi.fn() } },
 }));
+const twilioSend = vi.hoisted(() => vi.fn());
+vi.mock("twilio", () => ({
+  default: vi.fn(() => ({ messages: { create: twilioSend } })),
+}));
 vi.mock("stripe", () => ({
   default: vi.fn(function Stripe() {
     return stripeMock;
@@ -53,6 +57,7 @@ beforeEach(() => {
     latest_charge: { receipt_url: "https://pay.stripe.com/receipts/x", payment_method_details: { card: { brand: "visa", last4: "4242", funding: "credit" } } },
   }));
   stripeMock.paymentIntents.retrieve.mockReset();
+  twilioSend.mockReset().mockResolvedValue({ sid: "SM1" });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -158,5 +163,59 @@ describe("pay from the invoice link", () => {
     let last;
     for (let i = 0; i < 10; i++) last = await post({ action: "share-pay", invoiceId: "708", token: shareTokenFor("708"), paymentMethodId: "pm_1" }, true);
     expect(last.statusCode).toBe(429);
+  });
+
+  describe("text to the owner", () => {
+    beforeEach(() => {
+      vi.stubEnv("OWNER_ALERT_PHONES", "718-555-0100, (917) 555-0101");
+      vi.stubEnv("TWILIO_ACCOUNT_SID", "AC_test");
+      vi.stubEnv("TWILIO_AUTH_TOKEN", "test");
+      vi.stubEnv("TWILIO_PHONE_NUMBER", "+15555550000");
+    });
+
+    it("texts every owner phone when a customer pays from the link", async () => {
+      invoice.Deposit = "200";
+      expect((await pay()).statusCode).toBe(200);
+      expect(twilioSend).toHaveBeenCalledTimes(2);
+      expect(twilioSend.mock.calls.map((c) => c[0].to)).toEqual(["+17185550100", "+19175550101"]);
+      const body = twilioSend.mock.calls[0][0].body;
+      expect(body).toContain("card payment received! $1565.60 from Pat for invoice #708 (payment, paid in full)");
+      expect(body).toContain("Visa ending 4242");
+      expect(body).toContain("Remaining balance: $0.00");
+      expect(body).not.toMatch(/[^\x20-\x7E]/);
+    });
+
+    it("says deposit and what's left when the deposit is paid", async () => {
+      invoice.DepositDue = "400";
+      await pay({ choice: "deposit" });
+      const body = twilioSend.mock.calls[0][0].body;
+      expect(body).toContain("(deposit)");
+      expect(body).toContain("Remaining balance: $1320.00");
+    });
+
+    it("texts once per payment, not again when the bank check records it", async () => {
+      stripeMock.paymentIntents.retrieve.mockResolvedValue({
+        id: "pi_3ShareAbc123456",
+        status: "succeeded",
+        amount: 177160,
+        metadata: { source: "invoice_link", invoice_no: "708", base_amount_cents: "172000", customer_name: "Pat" },
+        latest_charge: { payment_method_details: { card: { brand: "visa", last4: "4242" } } },
+      });
+      const record = () => post({ action: "share-record", invoiceId: "708", token: shareTokenFor("708"), paymentIntentId: "pi_3ShareAbc123456" });
+      await record();
+      expect(twilioSend).toHaveBeenCalledTimes(2);
+      payments = [{ InvoiceId: "708", PaymentIntentId: "pi_3ShareAbc123456", Amount: "1720.00" }];
+      await record();
+      expect(twilioSend).toHaveBeenCalledTimes(2);
+    });
+
+    it("still finishes the payment if the text fails, and sends nothing with no phone set", async () => {
+      twilioSend.mockRejectedValue(new Error("twilio down"));
+      expect((await pay()).statusCode).toBe(200);
+      vi.stubEnv("OWNER_ALERT_PHONES", "");
+      twilioSend.mockClear();
+      expect((await pay()).statusCode).toBe(200);
+      expect(twilioSend).not.toHaveBeenCalled();
+    });
   });
 });

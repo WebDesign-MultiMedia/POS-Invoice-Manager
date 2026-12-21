@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-comment-sms",
+    title: "Text to your phone when a customer pays by card",
+    date: "2026-12-21",
+    body: "When a customer pays from their pay link (also weekend website orders), you get a text right away: how much, who, which invoice, deposit or full, the card, and the balance left. Turn it on by adding your phone number in Vercel as OWNER_ALERT_PHONES.",
+  },
+  {
     icon: "fa-utensils",
     title: "\"Hacemos Comida Para Eventos\" on the invoice",
     date: "2026-12-21",
