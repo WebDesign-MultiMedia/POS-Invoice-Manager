@@ -13,7 +13,7 @@ import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDa
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
-import { cardPaymentKinds, depositOwed, invoiceBalance } from "../lib/totals.js";
+import { cardPaymentKinds, deliveryFee, depositOwed, invoiceBalance, itemsCost } from "../lib/totals.js";
 import { orderHoliday } from "../lib/orderOptions.js";
 import ChristmasNight from "../components/ChristmasNight.jsx";
 
@@ -310,6 +310,9 @@ export default function InvoicePage() {
   const { cost, deposit, hasDeposit, balanceDue: totalDue } = invoiceBalance(invoice, cardPayments);
   const hasPayments = hasDeposit || cardPayments.length > 0;
   const cardKinds = cardPaymentKinds(invoice, cardPayments);
+  // Cost is the total; the delivery fee (if any) gets its own line.
+  const fee = deliveryFee(invoice);
+  const foodCost = fee > 0 ? itemsCost(invoice) : cost;
   const t = INVOICE_TEXT[lang];
   const stillOwed = depositOwed(invoice, cardPayments);
   // The order's payment type (Cash, Zelle, Card), shown in the totals: on
@@ -553,7 +556,7 @@ export default function InvoicePage() {
                         printed pages instead of jumping whole to the next.
                         Priced lines show their own amount on each row. */}
                     <td className={`pl-1 sm:pr-1.5 text-right align-top receipt-teal print:pl-[0.569cqw] print:pr-[0.8535cqw] ${pricedLines ? "" : "font-bold"} ${i === 0 ? "pt-2 print:pt-[1.138cqw]" : "pt-0.5 print:pt-[0.2845cqw]"}`}>
-                      {pricedLines ? formatMoney(itemPrice(item.text).amount) : i === 0 ? formatMoney(cost) : ""}
+                      {pricedLines ? formatMoney(itemPrice(item.text).amount) : i === 0 ? formatMoney(foodCost) : ""}
                     </td>
                   </tr>
                 ))}
@@ -578,8 +581,20 @@ export default function InvoicePage() {
               )}
               <div className="flex justify-between py-0.5 px-1.5 sm:px-3 print:py-[0.2845cqw] print:px-[1.707cqw]">
                 <span>{t.subtotal}</span>
-                <span>{formatMoney(cost)}</span>
+                <span>{formatMoney(foodCost)}</span>
               </div>
+              {fee > 0 && (
+                <>
+                  <div className="flex justify-between py-0.5 px-1.5 sm:px-3 print:py-[0.2845cqw] print:px-[1.707cqw]">
+                    <span>{t.deliveryFee}</span>
+                    <span>{formatMoney(fee)}</span>
+                  </div>
+                  <div className="flex justify-between py-0.5 px-1.5 sm:px-3 font-semibold print:py-[0.2845cqw] print:px-[1.707cqw]">
+                    <span>{t.orderTotal}</span>
+                    <span>{formatMoney(cost)}</span>
+                  </div>
+                </>
+              )}
               {hasDeposit && (
                 <div className="flex justify-between py-0.5 px-1.5 sm:px-3 print:py-[0.2845cqw] print:px-[1.707cqw]">
                   <span>
@@ -591,7 +606,7 @@ export default function InvoicePage() {
               )}
               {cardPayments.map((p, i) => {
                 const kind = t.cardKind[cardKinds[i]] || t.cardKind.payment;
-                const fee = toNumber(p.Fee) || 0;
+                const cardFee = toNumber(p.Fee) || 0;
                 return (
                   <div key={p.PaymentIntentId || `${p.Date}-${p.Time}`} className="py-0.5 px-1.5 sm:px-3 print:py-[0.2845cqw] print:px-[1.707cqw]">
                     <div className="flex justify-between gap-2 print:gap-[1.138cqw]">
@@ -601,7 +616,7 @@ export default function InvoicePage() {
                       <span>-{formatMoney(p.Amount)}</span>
                     </div>
                     <p className="text-[9px] sm:text-xs text-black/70 print:text-[1.707cqw] print:leading-[1.333]">
-                      {fee > 0 ? t.chargedWithFee(formatMoney(p.Total), formatMoney(fee)) : t.chargedNoFee(formatMoney(p.Total))}
+                      {cardFee > 0 ? t.chargedWithFee(formatMoney(p.Total), formatMoney(cardFee)) : t.chargedNoFee(formatMoney(p.Total))}
                     </p>
                   </div>
                 );

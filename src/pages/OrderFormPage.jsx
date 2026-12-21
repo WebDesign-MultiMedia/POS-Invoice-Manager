@@ -9,6 +9,7 @@ import { getCurrentDateTime, getTotalQuantity, formatQty, formatDate, formatLong
 import { HOLIDAY_OPTIONS, ORDER_TYPES, PAYMENT_OPTIONS, REGULAR_ORDER, isCatering, isSetupCatering, isWeekendOrder, orderDay, orderHoliday } from "../lib/orderOptions.js";
 import { findSubmittedOrder, ordersNewestFirst } from "../lib/recentOrder.js";
 import { getBrand } from "../lib/brand.js";
+import { costWithFee, deliveryFee, itemsCost } from "../lib/totals.js";
 import { useAuth } from "../lib/auth.jsx";
 import ZelleQrCard from "../components/ZelleQrCard.jsx";
 import { readDraft, writeDraft, readDraftSource, readDraftWeekend, isBlankForm } from "../lib/orderDraft.js";
@@ -25,6 +26,7 @@ const INITIAL_FORM = {
   Payment: "",
   Deposit: "0",
   DepositDue: "",
+  DeliveryFee: "",
   Items: "",
   DueDate: "",
   DueTime: "",
@@ -50,6 +52,8 @@ function orderToForm(order) {
   form.DueDate = toDateInput(orderDay(order));
   form.DueTime = toTimeInput(order.DueTime);
   form.Holiday = orderHoliday(order) || REGULAR_ORDER;
+  // The sheet's Cost includes the delivery fee; the form shows them apart.
+  if (deliveryFee(order) > 0) form.Cost = String(itemsCost(order));
   return form;
 }
 
@@ -61,7 +65,7 @@ function withCurrent(options, value) {
 
 // What the Zelle QR shows: the cost minus any deposit, or the whole cost.
 function zelleAmount(form) {
-  const cost = toNumber(form.Cost);
+  const cost = toNumber(costWithFee(form.Cost, form.DeliveryFee));
   const deposit = toNumber(form.Deposit);
   return deposit > 0 && deposit < cost ? Math.round((cost - deposit) * 100) / 100 : cost;
 }
@@ -244,7 +248,9 @@ export default function OrderFormPage() {
       Holiday: form.Holiday || REGULAR_ORDER,
       Items: form.Items,
       Quantity: getTotalQuantity(form.Items),
-      Cost: form.Cost,
+      // Cost is the order's total: food + delivery fee.
+      Cost: costWithFee(form.Cost, form.DeliveryFee),
+      DeliveryFee: toNumber(form.DeliveryFee) > 0 ? form.DeliveryFee.trim() : "",
       Deposit: form.Deposit,
       DepositDue: form.DepositDue.trim(),
       Payment: form.Payment,
@@ -255,7 +261,7 @@ export default function OrderFormPage() {
     if (form.DueTime || editing?.DueTime) data.DueTime = form.DueTime ? time12Hour(form.DueTime) : "";
 
     // DueTime, Notes and Deposit due are optional, so they're excluded from the required-fields check.
-    const { DueTime: _dueTime, Notes: _notes, DepositDue: _depositDue, ...requiredData } = data;
+    const { DueTime: _dueTime, Notes: _notes, DepositDue: _depositDue, DeliveryFee: _deliveryFee, ...requiredData } = data;
     const hasBlank = Object.values(requiredData).some((v) => !v);
 
     if (hasBlank) {
@@ -493,6 +499,19 @@ export default function OrderFormPage() {
             <i className="fa-solid fa-piggy-bank"></i> Deposit due <span className="normal-case text-brand-muted/90">(optional)</span>
           </label>
           <input type="text" inputMode="decimal" name="DepositDue" id="DepositDue" placeholder="Deposit to ask for" className="input-3d text-center" value={form.DepositDue} onChange={setField("DepositDue")} />
+        </div>
+        {/* Delivery fee: added to Cost, so the order's total (and its
+            balance, pay link and invoice) includes it. */}
+        <div className="field-group sm:col-span-2">
+          <label htmlFor="DeliveryFee" className="field-label">
+            <i className="fa-solid fa-truck"></i> Delivery fee <span className="normal-case text-brand-muted/90">(optional)</span>
+          </label>
+          <input type="text" inputMode="decimal" name="DeliveryFee" id="DeliveryFee" placeholder="Delivery fee" className="input-3d text-center" value={form.DeliveryFee} onChange={setField("DeliveryFee")} />
+          {toNumber(form.DeliveryFee) > 0 && toNumber(form.Cost) > 0 && (
+            <p className="mt-1 text-sm text-center text-brand-muted/90">
+              Total with delivery: <span className="font-semibold text-brand-navy">{formatMoney(toNumber(costWithFee(form.Cost, form.DeliveryFee)))}</span>
+            </p>
+          )}
         </div>
         </div>
 

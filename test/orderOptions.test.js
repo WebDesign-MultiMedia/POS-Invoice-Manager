@@ -69,3 +69,18 @@ describe("cardPaymentKinds", () => {
     expect(cardPaymentKinds({ Cost: "100" }, [{ Amount: "20", Date: "01/02/2026" }, { Amount: "30", Date: "01/03/2026" }])).toEqual(["deposit", "payment"]);
   });
 });
+
+describe("delivery fee", () => {
+  it("is part of Cost (the total), shown apart from the food", async () => {
+    const { costWithFee, deliveryFee, itemsCost, invoiceBalance } = await import("../src/lib/totals.js");
+    expect(costWithFee("32", "5")).toBe("37.00");
+    expect(costWithFee("32", "")).toBe("32");
+    expect(costWithFee("32", "0")).toBe("32");
+    const order = { Cost: "37.00", DeliveryFee: "5.00", Deposit: "10" };
+    expect(deliveryFee(order)).toBe(5);
+    expect(itemsCost(order)).toBe(32);
+    expect(invoiceBalance(order).balanceDue).toBe(27);
+    expect(deliveryFee({ Cost: "20" })).toBe(0);
+    expect(itemsCost({ Cost: "20" })).toBe(20);
+  });
+});

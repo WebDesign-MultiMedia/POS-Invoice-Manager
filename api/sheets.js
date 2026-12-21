@@ -272,7 +272,7 @@ const ROW_TARGETS = {
     key: "Id",
     sheet: "",
     id: /^\d{1,12}$/,
-    fields: ["Name", "Contact", "Address", "PickupDelivery", "Items", "Quantity", "Cost", "Deposit", "Payment", "DueDate", "DueTime", "Holiday", "DepositDue", "Notes"],
+    fields: ["Name", "Contact", "Address", "PickupDelivery", "Items", "Quantity", "Cost", "Deposit", "Payment", "DueDate", "DueTime", "Holiday", "DepositDue", "DeliveryFee", "Notes"],
   },
   // The money was charged in Stripe: only who/what it was for can change.
   CardPayment: {

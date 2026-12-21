@@ -164,6 +164,8 @@ function seed() {
     // A deposit to ask for on two catering orders, to try the pay link's
     // "Pay the deposit" choice (order 1010 still owes $100 of its $250).
     DepositDue: i === 9 ? "250" : i === 2 ? "150" : "",
+    // A delivery fee (part of Cost, the total) on order 1001.
+    DeliveryFee: i === 0 ? "5.00" : "",
     // One sample order sits in "Recently deleted" to try Restore on.
     Deleted: i === 7 ? `${daysAgo(1)} 4:15 PM by Demo` : "",
   }));

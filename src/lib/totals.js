@@ -17,6 +17,27 @@ export function invoiceBalance(order, cardPayments = []) {
   return { cost, deposit, hasDeposit, cardPaid: roundCents(cardPaid), balanceDue };
 }
 
+// Delivery fee. The sheet's Cost is always the order's total (what the
+// balance, pay link and reports use); DeliveryFee is the part of it that's
+// the delivery fee, so the invoice can show it on its own line.
+export function deliveryFee(order) {
+  const fee = order ? toNumber(order.DeliveryFee) : NaN;
+  return !isNaN(fee) && fee > 0 ? roundCents(fee) : 0;
+}
+// The food / items part of the order: Cost less the delivery fee.
+export function itemsCost(order) {
+  const cost = order ? toNumber(order.Cost) || 0 : 0;
+  return Math.max(roundCents(cost - deliveryFee(order)), 0);
+}
+// The Cost to save from the order form: what was typed for the food plus
+// the delivery fee. With no fee, the typed Cost is saved as it is.
+export function costWithFee(cost, fee) {
+  const f = toNumber(fee);
+  if (isNaN(f) || f <= 0) return String(cost ?? "");
+  const c = toNumber(cost);
+  return isNaN(c) ? String(cost ?? "") : roundCents(c + f).toFixed(2);
+}
+
 // What each card payment on an order was for, in the same order as given:
 // "full" (paid the whole order at once), "deposit" (the first payment, not
 // all of it), "balance" (paid off what was left after the deposit / earlier
