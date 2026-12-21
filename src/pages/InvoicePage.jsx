@@ -317,7 +317,7 @@ export default function InvoicePage() {
   const paidWith = /^pending$/i.test(String(invoice?.Payment ?? "").trim()) ? "" : paymentIn(invoice?.Payment, lang);
 
   return (
-    <Layout backdrop={<ChristmasNight logo={brand.demo ? null : "/imgs/invoice/blfm-logo.png"} />}>
+    <Layout showTheme={false} backdrop={<ChristmasNight logo={brand.demo ? null : "/imgs/invoice/blfm-logo.png"} />}>
       {!isShareView && (
         <SiteNav className="no-print mb-6" />
       )}

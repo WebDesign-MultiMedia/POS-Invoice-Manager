@@ -27,10 +27,12 @@ function LogoutButton() {
 // wrapper repeated (with only colors/spacing varying) across all 4 pages.
 // backdrop: an optional full-page background layer (e.g. the invoice's
 // snowy night sky), drawn under the page like the blobs.
-export default function Layout({ blobs = [], backdrop = null, children, mainClassName = "" }) {
+// showTheme: false hides the theme menu (top right) on pages with their own
+// fixed look, like the Christmas invoice and the customer's pay page.
+export default function Layout({ blobs = [], backdrop = null, children, mainClassName = "", showTheme = true }) {
   return (
     <>
-      <ThemeToggle />
+      {showTheme && <ThemeToggle />}
       <LogoutButton />
       {backdrop}
       {blobs.map((cls, i) => (

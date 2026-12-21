@@ -860,6 +860,8 @@
     flex: none;
     height: 100%;
     width: calc(var(--town-h) * 700 / 150);
+    /* Overlap the repeated stretches a hair, so no seam line shows. */
+    margin-right: -1px;
   }
   @keyframes xmas-town-scroll {
     from { transform: translateX(calc(var(--town-h) * -700 / 150)); }
@@ -1401,10 +1403,6 @@
   /* One flat red on paper, so there's no colour step where the sky ends. */
   .xmas-sky {
     background: #8e0f20 !important;
-  }
-  /* Overlap the town's repeated stretches a hair, so no seam line prints. */
-  .xmas-town-tile {
-    margin-right: -1px;
   }
   html:has(.xmas-sky) main {
     padding: 1.8in 0.75in 0.55in !important;

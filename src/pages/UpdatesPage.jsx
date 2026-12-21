@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-image",
+    title: "Christmas link previews, no theme button on the invoice",
+    date: "2026-12-21",
+    body: "When you text an invoice link or a pay link, the preview in Messages is now a big Christmas picture: the red night with the moon, Santa's sleigh, the snowy town with Santa's truck, and a card with your logo and name. The theme button (top right) is gone from the invoice and the customer's pay page, which keep their Christmas look.",
+  },
+  {
     icon: "fa-wallet",
     title: "Invoice shows how it's paid",
     date: "2026-12-21",

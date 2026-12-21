@@ -2,9 +2,11 @@ import { isValidShareToken } from "./_lib/auth.js";
 import { sheetdbBase, sheetdbHeaders } from "./_lib/sheetdb.js";
 
 // Vercel serverless function: the page a customer's invoice link
-// (/invoice?id=…&token=…&share=1) is served from, so a text message's
-// link preview shows the invoice instead of just the app's name.
-// vercel.json rewrites only those share links here.
+// (/invoice?id=…&token=…&share=1) and pay link (/pay?share=1&id=…&token=…)
+// are served from, so a text message's link preview shows the invoice
+// instead of just the app's name. vercel.json rewrites only those share
+// links here. The preview picture is the Christmas invoice scene
+// (public/imgs/invoice-preview.jpg, 1200x630), shown large.
 //
 // Message apps build the preview from the page's <meta> tags without
 // running any JavaScript, so this returns the app's normal index.html with
@@ -37,12 +39,13 @@ async function findInvoice(id) {
 }
 
 // What the preview says for this link.
-export function previewFor(invoice, id) {
-  if (!invoice) return { title: `${BUSINESS} · Invoice`, description: `Your invoice from ${BUSINESS}` };
+// pay: the pay link ("Pay invoice #…").
+export function previewFor(invoice, id, { pay = false } = {}) {
+  if (!invoice) return { title: `${BUSINESS} · ${pay ? "Pay your invoice" : "Invoice"}`, description: `Your invoice from ${BUSINESS}` };
   const name = String(invoice.Name || "").trim();
   const total = money(invoice.Cost);
   return {
-    title: `Invoice #${id}${name ? ` · ${name}` : ""}`,
+    title: `${pay ? "Pay invoice" : "Invoice"} #${id}${name ? ` · ${name}` : ""}`,
     description: [BUSINESS, total && `Total ${total}`].filter(Boolean).join(" · "),
   };
 }
@@ -56,7 +59,10 @@ export function withPreview(html, { title, description, url, image }) {
     `<meta name="description" content="${escapeHtml(description)}" />`,
     url && `<meta property="og:url" content="${escapeHtml(url)}" />`,
     image && `<meta property="og:image" content="${escapeHtml(image)}" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    image && `<meta property="og:image:width" content="1200" />`,
+    image && `<meta property="og:image:height" content="630" />`,
+    image && `<meta property="og:image:alt" content="${escapeHtml(BUSINESS)} · Factura / Invoice" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
   ].filter(Boolean);
   return html
     .replace(/<meta (property="og:[^"]*"|name="description"|name="twitter:card")[^>]*>\s*/g, "")
@@ -96,9 +102,9 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   return res.status(200).end(
     withPreview(html, {
-      ...previewFor(invoice, id),
+      ...previewFor(invoice, id, { pay: new URL(req.url, origin).pathname === "/pay" }),
       url: `${origin}${req.url}`,
-      image: `${origin}/icons/apple-touch-icon.png`,
+      image: `${origin}/imgs/invoice-preview.jpg`,
     })
   );
 }
