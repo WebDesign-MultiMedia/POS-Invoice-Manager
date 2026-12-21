@@ -682,6 +682,19 @@ export default function InvoicePage() {
               </span>
             </div>
           )}
+
+          {/* Christmas message to the customer, the last thing on the
+              invoice (prints and saves with it, both languages). */}
+          <div className="xmas-note break-inside-avoid mx-auto mt-3 mb-4 max-w-[440px] text-center sm:mt-4 sm:mb-6 sm:max-w-[560px] print:mt-[2.276cqw] print:mb-[3.4139cqw] print:max-w-[79.6586cqw]">
+            <p className="xmas-note-rule text-[11px] sm:text-[14px] print:text-[1.9915cqw]" aria-hidden="true">
+              <span>❅</span> <span>❆</span> <span>❅</span>
+            </p>
+            <p className="font-xmas-script receipt-accent leading-tight text-[34px] sm:text-[46px] print:text-[6.5434cqw]">
+              <span className="font-receipt align-[0.12em] text-[24px] sm:text-[32px] print:text-[4.5519cqw]" aria-hidden="true">🎄</span> {t.xmasGreeting}
+            </p>
+            <p className="mt-0.5 text-[12px] font-bold sm:text-[16px] print:text-[2.276cqw]">{brand.demo ? t.xmasFromDemo : t.xmasFrom}</p>
+            <p className="text-[11px] sm:text-[15px] print:text-[2.1337cqw]">{t.xmasThanks}</p>
+          </div>
         </div>
       </div>
       {/* Room under the invoice so the snowy town behind it shows (on

@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-tree",
+    title: "Christmas message on the invoice",
+    date: "2026-12-21",
+    body: "The bottom of every invoice now has a Christmas message for the customer: \"🎄 ¡Feliz Navidad! Les desea su amiga Lucy. Gracias por su compra, que lo disfruten en familia.\" It switches to English with the EN button, and it prints and saves in the PDF too.",
+  },
+  {
     icon: "fa-image",
     title: "Bigger logo on the link preview",
     date: "2026-12-21",

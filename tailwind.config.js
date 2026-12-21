@@ -18,6 +18,8 @@ export default {
         // (the snowy "Christmas card" redesign).
         receipt: ["Solway", "Georgia", "serif"],
         "receipt-title": ["Titan One", "Solway", "sans-serif"],
+        // The Christmas message at the bottom of the invoice.
+        "xmas-script": ["Great Vibes", "cursive"],
       },
       colors: {
         // Bound to CSS custom properties (defined in src/index.css for
