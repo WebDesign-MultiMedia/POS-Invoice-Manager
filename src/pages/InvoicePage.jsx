@@ -498,8 +498,10 @@ export default function InvoicePage() {
                     />
                   </span>
                 </span>
-                {/* The address may take two lines, always beside the pin. */}
-                <span className="min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere]">{invoice?.Address ?? ""}</span>
+                {/* The whole address, on as many lines as it needs, always
+                    beside the pin (never cut off). Long words wrap only if
+                    they don't fit on a line. */}
+                <span className="min-w-0 flex-1 [overflow-wrap:break-word]">{invoice?.Address ?? ""}</span>
               </p>
               <p className="flex items-center gap-1.5 mt-0.5 sm:mt-1 print:gap-[0.8535cqw] print:mt-[0.569cqw]">
                 <span className="relative w-[10px] h-[10px] sm:w-[19px] sm:h-4 shrink-0 overflow-hidden print:w-[2.7027cqw] print:h-[2.276cqw]">
