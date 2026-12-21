@@ -11,7 +11,7 @@ export const UPDATES = [
     icon: "fa-wallet",
     title: "Invoice shows how it's paid",
     date: "2026-12-21",
-    body: "The invoice now shows the order's payment type under the order details: Forma de pago: Efectivo, Zelle, Tarjeta or Pendiente de pago (Payment: Cash, Zelle, Card or Not paid yet in English). It prints and saves with the invoice too.",
+    body: "The invoice now shows how the order is paid (Efectivo, Zelle or Tarjeta) down in the totals: on the Depósito line (Depósito · Zelle), or above the balance before anything is paid. Once a payment comes in, the balance reads Saldo restante (Remaining balance). It prints and saves with the invoice too.",
   },
   {
     icon: "fa-calendar-plus",

@@ -311,6 +311,10 @@ export default function InvoicePage() {
   const hasPayments = hasDeposit || cardPayments.length > 0;
   const t = INVOICE_TEXT[lang];
   const stillOwed = depositOwed(invoice, cardPayments);
+  // The order's payment type (Cash, Zelle, Card), shown in the totals: on
+  // the Deposit line, or above the balance before anything is paid.
+  // "Pending" (not paid yet) isn't a way of paying, so it isn't shown.
+  const paidWith = /^pending$/i.test(String(invoice?.Payment ?? "").trim()) ? "" : paymentIn(invoice?.Payment, lang);
 
   return (
     <Layout backdrop={<ChristmasNight logo={brand.demo ? null : "/imgs/invoice/blfm-logo.png"} />}>
@@ -470,14 +474,6 @@ export default function InvoicePage() {
             </p>
           )}
 
-          {/* How the order is paid (the order form's Payment: cash, Zelle,
-              card or not paid yet), in the invoice's language. */}
-          {String(invoice?.Payment ?? "").trim() && (
-            <p className="mt-1.5 mx-6 sm:mx-[30px] text-center text-[11px] sm:text-[15px] uppercase receipt-teal print:mt-[0.8535cqw] print:mx-[4.2674cqw] print:text-[2.1337cqw]">
-              <i className="fa-solid fa-wallet" aria-hidden="true"></i> {t.paymentMethod}: <span className="font-bold">{paymentIn(invoice.Payment, lang)}</span>
-            </p>
-          )}
-
           {/* Bill to (indented, left) and, for the real restaurant, the SMS
               sign-up QR with its text beside it (right) */}
           <div className="flex items-start gap-3 sm:gap-6 mt-2 sm:mt-3 print:gap-[3.4139cqw] print:mt-[1.707cqw]">
@@ -585,7 +581,10 @@ export default function InvoicePage() {
               </div>
               {hasDeposit && (
                 <div className="flex justify-between py-0.5 px-1.5 sm:px-3 print:py-[0.2845cqw] print:px-[1.707cqw]">
-                  <span>{t.deposit}</span>
+                  <span>
+                    {t.deposit}
+                    {paidWith ? ` · ${paidWith}` : ""}
+                  </span>
                   <span>-{formatMoney(deposit)}</span>
                 </div>
               )}
@@ -614,6 +613,14 @@ export default function InvoicePage() {
                     {stillOwed > 0 && stillOwed < totalDue ? ` · ${t.depositStillDue(formatMoney(stillOwed))}` : ""}
                   </span>
                   <span>{formatMoney(invoice.DepositDue)}</span>
+                </div>
+              )}
+              {/* No payment received yet: how it will be paid, just above
+                  the balance (with a deposit it's on the Deposit line). */}
+              {paidWith && !hasPayments && (
+                <div className="flex justify-between py-0.5 px-1.5 sm:px-3 print:py-[0.2845cqw] print:px-[1.707cqw]">
+                  <span>{t.paymentMethod}</span>
+                  <span className="font-semibold">{paidWith}</span>
                 </div>
               )}
               <div className="receipt-balance flex justify-between py-1 sm:py-1.5 mt-1 px-1.5 sm:px-3 rounded-lg font-bold sm:text-[17px] print:py-[0.8535cqw] print:mt-[0.569cqw] print:px-[1.707cqw] print:text-[2.4182cqw]">
