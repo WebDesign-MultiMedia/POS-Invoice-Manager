@@ -33,3 +33,17 @@ describe("invoice in Spanish and English", () => {
     expect(holidayIn("My party", "es")).toBe("My party");
   });
 });
+
+describe("payment type on the invoice", () => {
+  it("translates the order form's choices; others stay as saved", async () => {
+    const { paymentIn } = await import("../src/lib/invoiceText.js");
+    expect(paymentIn("Cash", "es")).toBe("Efectivo");
+    expect(paymentIn("Card", "es")).toBe("Tarjeta");
+    expect(paymentIn("Zelle", "es")).toBe("Zelle");
+    expect(paymentIn("Pending", "es")).toBe("Pendiente de pago");
+    expect(paymentIn("Pending", "en")).toBe("Not paid yet");
+    expect(paymentIn("Cash", "en")).toBe("Cash");
+    expect(paymentIn("Venmo", "es")).toBe("Venmo");
+    expect(paymentIn("", "es")).toBe("");
+  });
+});

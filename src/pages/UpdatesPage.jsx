@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-wallet",
+    title: "Invoice shows how it's paid",
+    date: "2026-12-21",
+    body: "The invoice now shows the order's payment type under the order details: Forma de pago: Efectivo, Zelle, Tarjeta or Pendiente de pago (Payment: Cash, Zelle, Card or Not paid yet in English). It prints and saves with the invoice too.",
+  },
+  {
     icon: "fa-calendar-plus",
     title: "Weekend orders have their own form",
     date: "2026-12-18",

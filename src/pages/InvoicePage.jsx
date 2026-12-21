@@ -9,7 +9,7 @@ import { toNumber, formatMoney, splitItems, formatQty, itemPrice } from "../lib/
 import ItemText from "../components/ItemText.jsx";
 import TextMeInvoice from "../components/TextMeInvoice.jsx";
 import { PDF_SCALE, buildPrintPdf, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
-import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn } from "../lib/invoiceText.js";
+import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn, paymentIn } from "../lib/invoiceText.js";
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
@@ -470,6 +470,14 @@ export default function InvoicePage() {
             </p>
           )}
 
+          {/* How the order is paid (the order form's Payment: cash, Zelle,
+              card or not paid yet), in the invoice's language. */}
+          {String(invoice?.Payment ?? "").trim() && (
+            <p className="mt-1.5 mx-6 sm:mx-[30px] text-center text-[11px] sm:text-[15px] uppercase receipt-teal print:mt-[0.8535cqw] print:mx-[4.2674cqw] print:text-[2.1337cqw]">
+              <i className="fa-solid fa-wallet" aria-hidden="true"></i> {t.paymentMethod}: <span className="font-bold">{paymentIn(invoice.Payment, lang)}</span>
+            </p>
+          )}
+
           {/* Bill to (indented, left) and, for the real restaurant, the SMS
               sign-up QR with its text beside it (right) */}
           <div className="flex items-start gap-3 sm:gap-6 mt-2 sm:mt-3 print:gap-[3.4139cqw] print:mt-[1.707cqw]">
@@ -490,8 +498,10 @@ export default function InvoicePage() {
                     />
                   </span>
                 </span>
-                {/* The address may take two lines, always beside the pin. */}
-                <span className="min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere]">{invoice?.Address ?? ""}</span>
+                {/* The whole address, on as many lines as it needs, always
+                    beside the pin (never cut off). Long words wrap only if
+                    they don't fit on a line. */}
+                <span className="min-w-0 flex-1 [overflow-wrap:break-word]">{invoice?.Address ?? ""}</span>
               </p>
               <p className="flex items-center gap-1.5 mt-0.5 sm:mt-1 print:gap-[0.8535cqw] print:mt-[0.569cqw]">
                 <span className="relative w-[10px] h-[10px] sm:w-[19px] sm:h-4 shrink-0 overflow-hidden print:w-[2.7027cqw] print:h-[2.276cqw]">

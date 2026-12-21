@@ -57,6 +57,15 @@ export function orderTypeIn(type, lang) {
   return lang === "es" ? ORDER_TYPES_ES[text] || text : text;
 }
 
+// How the order is paid (the order form's Payment choice), in Spanish.
+// Older or hand-typed values show as they were saved.
+const PAYMENTS_ES = { Cash: "Efectivo", Zelle: "Zelle", Card: "Tarjeta", Pending: "Pendiente de pago" };
+const PAYMENTS_EN = { Pending: "Not paid yet" };
+export function paymentIn(payment, lang) {
+  const text = String(payment ?? "").trim();
+  return (lang === "es" ? PAYMENTS_ES[text] : PAYMENTS_EN[text]) || text;
+}
+
 export function holidayIn(holiday, lang) {
   const text = String(holiday ?? "").trim();
   return lang === "es" ? HOLIDAYS_ES[text] || text : text;
@@ -67,6 +76,7 @@ export const INVOICE_TEXT = {
     receipt: "Recibo #",
     orderType: "Tipo de pedido",
     holidayOrder: "Pedido de día festivo",
+    paymentMethod: "Forma de pago",
     dueDate: "Fecha de entrega",
     time: "Hora",
     billTo: "Cliente",
@@ -132,6 +142,7 @@ export const INVOICE_TEXT = {
     receipt: "Receipt #",
     orderType: "Order type",
     holidayOrder: "Holiday order",
+    paymentMethod: "Payment",
     dueDate: "Due date",
     time: "Time",
     billTo: "Bill to",
