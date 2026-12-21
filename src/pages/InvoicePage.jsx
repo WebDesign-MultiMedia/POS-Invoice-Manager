@@ -13,7 +13,7 @@ import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDa
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
-import { depositOwed, invoiceBalance } from "../lib/totals.js";
+import { cardPaymentKinds, depositOwed, invoiceBalance } from "../lib/totals.js";
 import { orderHoliday } from "../lib/orderOptions.js";
 import ChristmasNight from "../components/ChristmasNight.jsx";
 
@@ -309,6 +309,7 @@ export default function InvoicePage() {
   // fee was paid on top and never counts toward the order (lib/totals.js).
   const { cost, deposit, hasDeposit, balanceDue: totalDue } = invoiceBalance(invoice, cardPayments);
   const hasPayments = hasDeposit || cardPayments.length > 0;
+  const cardKinds = cardPaymentKinds(invoice, cardPayments);
   const t = INVOICE_TEXT[lang];
   const stillOwed = depositOwed(invoice, cardPayments);
   // The order's payment type (Cash, Zelle, Card), shown in the totals: on
@@ -588,13 +589,14 @@ export default function InvoicePage() {
                   <span>-{formatMoney(deposit)}</span>
                 </div>
               )}
-              {cardPayments.map((p) => {
+              {cardPayments.map((p, i) => {
+                const kind = t.cardKind[cardKinds[i]] || t.cardKind.payment;
                 const fee = toNumber(p.Fee) || 0;
                 return (
                   <div key={p.PaymentIntentId || `${p.Date}-${p.Time}`} className="py-0.5 px-1.5 sm:px-3 print:py-[0.2845cqw] print:px-[1.707cqw]">
                     <div className="flex justify-between gap-2 print:gap-[1.138cqw]">
                       <span>
-                        {p.Funding === "debit" ? t.debitPayment : t.creditPayment}{p.Card ? ` (${p.Card})` : ""} · {invoiceDate(p.Date, lang)}
+                        {kind} · {p.Funding === "debit" ? t.debitCard : t.creditCard}{p.Card ? ` (${p.Card})` : ""} · {invoiceDate(p.Date, lang)}
                       </span>
                       <span>-{formatMoney(p.Amount)}</span>
                     </div>
