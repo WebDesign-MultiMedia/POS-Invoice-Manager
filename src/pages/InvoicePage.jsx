@@ -13,6 +13,7 @@ import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDa
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
+import { TAP_TO_PAY_LABEL } from "../lib/tapToPay.js";
 import { cardPaymentKinds, deliveryFee, depositOwed, invoiceBalance, itemsCost } from "../lib/totals.js";
 import { orderHoliday } from "../lib/orderOptions.js";
 import ChristmasNight from "../components/ChristmasNight.jsx";
@@ -611,7 +612,7 @@ export default function InvoicePage() {
                   <div key={p.PaymentIntentId || `${p.Date}-${p.Time}`} className="py-0.5 px-1.5 sm:px-3 print:py-[0.2845cqw] print:px-[1.707cqw]">
                     <div className="flex justify-between gap-2 print:gap-[1.138cqw]">
                       <span>
-                        {kind} · {p.Funding === "debit" ? t.debitCard : t.creditCard}{p.Card ? ` (${p.Card})` : ""} · {invoiceDate(p.Date, lang)}
+                        {kind} · {p.Card === TAP_TO_PAY_LABEL ? TAP_TO_PAY_LABEL : `${p.Funding === "debit" ? t.debitCard : t.creditCard}${p.Card ? ` (${p.Card})` : ""}`} · {invoiceDate(p.Date, lang)}
                       </span>
                       <span>-{formatMoney(p.Amount)}</span>
                     </div>
@@ -700,7 +701,7 @@ export default function InvoicePage() {
                   <i className="fa-solid fa-utensils mr-1.5 text-[#e7961e]" aria-hidden="true"></i>
                   {t.weCater}
                 </p>
-                <a href={brand.website.url} target="_blank" rel="noopener" className="inline-block mt-0.5 font-bold underline decoration-[#e7961e] decoration-2 underline-offset-4 text-[12px] sm:text-[16px] print:text-[2.276cqw] text-[#0e4452]">
+                <a href={brand.website.url} target="_blank" rel="noopener noreferrer" className="inline-block mt-0.5 font-bold underline decoration-[#e7961e] decoration-2 underline-offset-4 text-[12px] sm:text-[16px] print:text-[2.276cqw] text-[#0e4452]">
                   {brand.website.label}
                 </a>
               </div>

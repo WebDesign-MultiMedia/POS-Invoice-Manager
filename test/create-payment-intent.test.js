@@ -160,6 +160,13 @@ describe("Pay by QR (Event Sales)", () => {
     expect(stripeMock.paymentIntents.create).not.toHaveBeenCalled();
   });
 
+  it("makes a checkout page from Pay with Card, for an invoice or a walk-up charge", async () => {
+    for (const invoiceId of ["713", "CP-261221-101500"]) {
+      expect((await post({ action: "qr-create", baseAmountCents: 1250, invoiceId })).statusCode).toBe(200);
+    }
+    expect(stripeMock.checkout.sessions.create).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     [{ baseAmountCents: 1250, invoiceId: "INV-1" }],
     [{ baseAmountCents: 49, invoiceId: "EV-261116-120000" }],

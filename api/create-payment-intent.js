@@ -46,7 +46,7 @@ export default async function handler(req, res) {
   if (!session) return;
 
   // Pay by QR (Event Sales): the customer pays on their own phone.
-  if (action === "qr-create") return qrCreate(req, res);
+  if (action === "qr-create") return qrCreate(req, res, session);
   if (action === "qr-status" || action === "qr-cancel") return qrCheck(req, res, action === "qr-cancel");
 
   const { paymentMethodId, baseAmountCents, invoiceId, email, description, note } = req.body || {};
@@ -147,9 +147,14 @@ function siteOrigin(req) {
   return `${proto}://${host}`;
 }
 
-async function qrCreate(req, res) {
+// Pay with Card can show a QR too: for an invoice (its number) or a walk-up
+// charge (CP-…). Staff with only Event Sales stay limited to event sales.
+const QR_PAY_ID = /^(\d{1,12}|CP-\d{6}-\d{6})$/;
+
+async function qrCreate(req, res, session) {
   const { baseAmountCents, invoiceId, email, description, note } = req.body || {};
-  if (!EVENT_SALE_ID.test(String(invoiceId || ""))) return res.status(400).json({ error: "Pay by QR is only for event sales." });
+  const qrId = String(invoiceId || "");
+  if (!EVENT_SALE_ID.test(qrId) && !(can(session, "pay") && QR_PAY_ID.test(qrId))) return res.status(400).json({ error: "Pay by QR is only for event sales and Pay with Card." });
   if (!Number.isInteger(baseAmountCents) || baseAmountCents < 50) {
     return res.status(400).json({ error: "Pay by QR needs an amount of at least $0.50." });
   }

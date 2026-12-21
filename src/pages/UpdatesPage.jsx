@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-qrcode",
+    title: "Pay with Card: QR pay and Tap to Pay",
+    date: "2026-12-21",
+    body: "Pay with Card now has three ways to pay: Card (typed in), QR pay (the customer scans the code and pays on their own phone with Apple Pay, Google Pay or a card, and it records by itself), and Tap to Pay (opens the Stripe app on your iPhone with the amount copied; once the customer taps, press Customer paid and it comes off the invoice). QR pay and Tap to Pay don't add the credit card fee.",
+  },
+  {
     icon: "fa-comment-sms",
     title: "Text to your phone when a customer pays by card",
     date: "2026-12-21",
