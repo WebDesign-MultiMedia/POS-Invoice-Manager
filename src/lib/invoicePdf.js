@@ -201,20 +201,15 @@ export function pickCut(zones, min, limit) {
 const PAGE_W = 816;
 const PAGE_H = 1056;
 const PAGE_PAD = 44; // CSS px of red above and below the card on each page
-export async function buildPrintPdf(cardCanvas, sky, zones) {
-  const { jsPDF } = await import("jspdf");
-  const pdf = new jsPDF({ unit: "pt", format: "letter", orientation: "portrait", compress: true });
+// One copy of the invoice onto the PDF's pages, starting on a new page.
+// fit: shrink a card a bit taller than one page so it stays on one page
+// (down to FIT_MIN of its size; anything longer breaks across pages).
+// Returns how many pages it used.
+const FIT_MIN = 0.6;
+async function addCopy(pdf, { cardCanvas, zones }, sky, { firstPage, fit = false }) {
   const cardW = cardCanvas.width / SCALE;
   const cardH = cardCanvas.height / SCALE;
-  const side = Math.max(0, (PAGE_W - cardW) / 2);
-
-  let start = 0;
-  let page = 0;
-  while (start < cardH - 1) {
-    const top = page === 0 ? BAND : PAGE_PAD;
-    const room = PAGE_H - top - PAGE_PAD;
-    let end = Math.min(cardH, start + room);
-    if (end < cardH) end = pickCut(zones, start + 1, start + room);
+  const newPage = async () => {
     const canvas = document.createElement("canvas");
     canvas.width = PAGE_W * SCALE;
     canvas.height = PAGE_H * SCALE;
@@ -222,16 +217,69 @@ export async function buildPrintPdf(cardCanvas, sky, zones) {
     ctx.fillStyle = RED;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     drawSnow(ctx, canvas.width, canvas.height);
+    return { canvas, ctx };
+  };
+  const finishPage = (canvas, index) => {
+    if (!(firstPage && index === 0)) pdf.addPage("letter", "portrait");
+    pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 612, 792);
+  };
+
+  const firstRoom = PAGE_H - BAND - PAGE_PAD;
+  const scale = cardH > firstRoom ? firstRoom / cardH : 1;
+  if (fit && scale >= FIT_MIN) {
+    const { canvas, ctx } = await newPage();
+    const w = cardW * scale;
+    const side = Math.max(0, (PAGE_W - w) / 2);
+    await drawScene(ctx, sky, canvas.width, BAND * SCALE, side * SCALE);
+    ctx.drawImage(cardCanvas, side * SCALE, BAND * SCALE, w * SCALE, cardH * scale * SCALE);
+    finishPage(canvas, 0);
+    return 1;
+  }
+
+  const side = Math.max(0, (PAGE_W - cardW) / 2);
+  let start = 0;
+  let page = 0;
+  while (start < cardH - 1) {
+    const top = page === 0 ? BAND : PAGE_PAD;
+    const room = PAGE_H - top - PAGE_PAD;
+    let end = Math.min(cardH, start + room);
+    if (end < cardH) end = pickCut(zones, start + 1, start + room);
+    const { canvas, ctx } = await newPage();
     if (page === 0) await drawScene(ctx, sky, canvas.width, BAND * SCALE, side * SCALE);
     const sliceH = (end - start) * SCALE;
     ctx.drawImage(cardCanvas, 0, start * SCALE, cardCanvas.width, sliceH, side * SCALE, top * SCALE, cardCanvas.width, sliceH);
-    if (page > 0) pdf.addPage("letter", "portrait");
-    pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 612, 792);
+    finishPage(canvas, page);
     start = end;
     page += 1;
   }
+  return page;
+}
+
+export async function buildPrintPdf(cardCanvas, sky, zones) {
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ unit: "pt", format: "letter", orientation: "portrait", compress: true });
+  await addCopy(pdf, { cardCanvas, zones }, sky, { firstPage: true });
   pdf.autoPrint();
   return pdf;
+}
+
+// Print ES + EN: the invoice in Spanish, then in English, for printing on
+// both sides of one sheet (front Spanish, back English). Each copy is
+// fitted to one page when it can be.
+export async function buildDuplexPdf(copies, sky) {
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ unit: "pt", format: "letter", orientation: "portrait", compress: true });
+  let pages = 0;
+  for (const copy of copies) pages += await addCopy(pdf, copy, sky, { firstPage: pages === 0, fit: true });
+  pdf.autoPrint();
+  return pdf;
+}
+
+// Pages a card of `cardH` CSS px fits on with Print ES + EN's fitting: 1
+// when it can be shrunk to one page, else null (it breaks across pages).
+export function fitsOnePage(cardH) {
+  const room = PAGE_H - BAND - PAGE_PAD;
+  return cardH <= room || room / cardH >= FIT_MIN;
 }
 
 export const PDF_SCALE = SCALE;

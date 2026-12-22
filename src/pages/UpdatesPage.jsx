@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-language",
+    title: "Print ES + EN: Spanish front, English back",
+    date: "2026-12-22",
+    body: "The invoice has a new Print ES + EN button: page 1 is the invoice in Spanish and page 2 in English, each fitted on one page. In the print screen turn on Double-sided, and you get one sheet with Spanish on the front and English on the back.",
+  },
+  {
     icon: "fa-credit-card",
     title: "Debit or credit for Tap to Pay and Event Sales QR",
     date: "2026-12-22",

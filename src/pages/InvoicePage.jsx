@@ -8,7 +8,8 @@ import { getInvoiceById, getCardPaymentsForInvoice, getShareToken, getSharedInvo
 import { toNumber, formatMoney, splitItems, formatQty, itemPrice } from "../lib/format.js";
 import ItemText from "../components/ItemText.jsx";
 import TextMeInvoice from "../components/TextMeInvoice.jsx";
-import { PDF_SCALE, buildPrintPdf, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
+import { PDF_SCALE, buildDuplexPdf, buildPrintPdf, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
+import { flushSync } from "react-dom";
 import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn, paymentIn } from "../lib/invoiceText.js";
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
@@ -128,6 +129,48 @@ export default function InvoicePage() {
       Swal.fire({ title: "Couldn't get the invoice ready to print", text: "Please try again.", icon: "error", theme: "dark" });
     } finally {
       setPrinting(false);
+    }
+  };
+
+  // Print ES + EN: the invoice in Spanish, then in English, each fitted to
+  // one page, for double-sided printing (front Spanish, back English). The
+  // card is switched to each language on screen just long enough to
+  // capture it, then back to the language it was in.
+  const [printingBoth, setPrintingBoth] = useState(false);
+  const handlePrintBoth = async () => {
+    if (printing || printingBoth) return;
+    setPrintingBoth(true);
+    const tab = window.open("", "_blank");
+    try {
+      tab?.document.write(`<title>${t.printing}</title><body style="margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#8e0f20;color:#fff;font:600 18px system-ui,sans-serif">${t.printing}</body>`);
+    } catch {
+      // A tab we can't write to still gets the PDF below.
+    }
+    const shownLang = lang;
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    try {
+      const copies = [];
+      for (const code of ["es", "en"]) {
+        flushSync(() => setLang(code));
+        await nextFrame();
+        const zones = [];
+        const cardCanvas = await captureCard({ framed: false, zones });
+        if (!cardCanvas) throw new Error("No invoice to capture");
+        copies.push({ cardCanvas, zones });
+      }
+      const pdf = await buildDuplexPdf(copies, document.querySelector(".xmas-sky"));
+      if (tab) {
+        tab.location.href = pdf.output("bloburl");
+      } else {
+        pdf.save(`invoice-${invoice?.Id || "order"}-es-en.pdf`);
+      }
+    } catch (err) {
+      tab?.close();
+      console.error("Print ES + EN failed:", err);
+      Swal.fire({ title: "Couldn't get the invoice ready to print", text: "Please try again.", icon: "error", theme: "dark" });
+    } finally {
+      flushSync(() => setLang(shownLang));
+      setPrintingBoth(false);
     }
   };
 
@@ -330,6 +373,9 @@ export default function InvoicePage() {
         <div className="no-print flex gap-4 mb-2 flex-wrap justify-center stagger-in">
           <button className="btn-3d disabled:opacity-60" onClick={handlePrint} disabled={printing}>
             <i className="fa-solid fa-print"></i> {printing ? "Getting ready…" : "Print"}
+          </button>
+          <button className="btn-3d disabled:opacity-60" onClick={handlePrintBoth} disabled={printingBoth} title="Spanish on the front, English on the back: turn on Double-sided when printing">
+            <i className="fa-solid fa-language"></i> {printingBoth ? "Getting ready…" : "Print ES + EN"}
           </button>
           <button className="btn-3d" onClick={handleDownload}>
             <i className="fa-solid fa-download"></i> Save as Image
