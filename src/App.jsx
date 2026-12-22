@@ -14,6 +14,7 @@ const InvoicePage = lazy(() => import("./pages/InvoicePage.jsx"));
 const UpdatesPage = lazy(() => import("./pages/UpdatesPage.jsx"));
 const PayPage = lazy(() => import("./pages/PayPage.jsx"));
 const CustomerPayPage = lazy(() => import("./pages/CustomerPayPage.jsx"));
+const WalkupPayPage = lazy(() => import("./pages/WalkupPayPage.jsx"));
 const BroadcastPage = lazy(() => import("./pages/BroadcastPage.jsx"));
 const CateringCalcPage = lazy(() => import("./pages/CateringCalcPage.jsx"));
 const EventSalesPage = lazy(() => import("./pages/EventSalesPage.jsx"));
@@ -70,7 +71,8 @@ function NoAccess({ name, onLogout }) {
 // /pay is Pay with Card for staff, or the customer's pay link (share=1).
 function PayRoute() {
   const [searchParams] = useSearchParams();
-  return searchParams.get("share") === "1" ? <CustomerPayPage /> : <PayPage />;
+  if (searchParams.get("share") !== "1") return <PayPage />;
+  return searchParams.get("walkup") === "1" ? <WalkupPayPage /> : <CustomerPayPage />;
 }
 
 export default function App() {

@@ -245,6 +245,23 @@ export function isValidShareToken(invoiceId, token) {
   return safeEqual(token, shareTokenFor(invoiceId));
 }
 
+// ---------- walk-up QR pay link ----------
+
+// Pay with Card → Charge Amount → QR pay: a pay page for one walk-up
+// charge (/pay?share=1&walkup=1&id=CP-…&amt=…&exp=…&token=…). The token
+// signs the order id, the amount in cents, when it stops working, and the
+// optional name / note, so the customer can't change any of them.
+function walkupValue({ id, amt, exp, name = "", note = "" }) {
+  return `walkup-pay:${id}:${amt}:${exp}:${name}:${note}`;
+}
+export function walkupTokenFor(fields) {
+  return sign(walkupValue(fields)).slice(0, 32);
+}
+export function isValidWalkupToken(fields, token) {
+  if (!process.env.SESSION_SECRET || !fields?.id || !token) return false;
+  return safeEqual(token, walkupTokenFor(fields));
+}
+
 // ---------- catering calculator link ----------
 
 // One no-login link for employees: /catering?share=1&token=… opens only the

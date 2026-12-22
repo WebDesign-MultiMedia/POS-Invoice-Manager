@@ -34,7 +34,8 @@ class CardError extends Error {}
 // server works out the amount from the sheet and saves the payment itself.
 // lang: the words on that page ("es" / "en"); staff screens stay English.
 // choice: on the customer's link, "deposit" or "full" (what they picked).
-export default function CardPaymentForm({ baseAmountCents, invoiceId, email, description, note, theme, onPaid, shareToken = null, lang = "en", choice = "full" }) {
+// walkup: on a walk-up QR pay page, its signed { amt, exp, name, note }.
+export default function CardPaymentForm({ baseAmountCents, invoiceId, email, description, note, theme, onPaid, shareToken = null, lang = "en", choice = "full", walkup = null }) {
   const t = INVOICE_TEXT[lang] || INVOICE_TEXT.en;
   const stripe = useStripe();
   const elements = useElements();
@@ -65,7 +66,7 @@ export default function CardPaymentForm({ baseAmountCents, invoiceId, email, des
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           shareToken
-            ? { action: "share-pay", invoiceId, token: shareToken, paymentMethodId: paymentMethod.id, email, choice }
+            ? { action: "share-pay", invoiceId, token: shareToken, paymentMethodId: paymentMethod.id, email, choice, walkup: walkup || undefined }
             : { paymentMethodId: paymentMethod.id, baseAmountCents, invoiceId, email, description, note },
         ),
       });
@@ -93,7 +94,7 @@ export default function CardPaymentForm({ baseAmountCents, invoiceId, email, des
         const saved = await fetch("/api/create-payment-intent", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "share-record", invoiceId, token: shareToken, paymentIntentId: data.id }),
+          body: JSON.stringify({ action: "share-record", invoiceId, token: shareToken, paymentIntentId: data.id, walkup: walkup || undefined }),
         }).catch(() => null);
         recorded = Boolean(saved?.ok);
       }

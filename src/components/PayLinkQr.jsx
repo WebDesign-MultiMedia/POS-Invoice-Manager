@@ -24,7 +24,11 @@ export function newPayment(rows, knownIds) {
   return (rows || []).find((p) => p.PaymentIntentId && !knownIds.has(String(p.PaymentIntentId))) || null;
 }
 
-export default function PayLinkQr({ invoiceId, amountCents, knownPayments, onPaid, onCancel }) {
+// makeUrl: how to get the link (default: the invoice's pay link). Charge
+// Amount passes its walk-up pay page instead.
+const invoicePayUrl = async (invoiceId) => payLinkUrl(invoiceId, await getShareToken(invoiceId));
+
+export default function PayLinkQr({ invoiceId, amountCents, knownPayments, onPaid, onCancel, makeUrl = invoicePayUrl, walkup = false }) {
   const [state, setState] = useState({ phase: "making", qr: "", error: "", checking: false, stopped: false });
   const known = useRef(new Set((knownPayments || []).map((p) => String(p.PaymentIntentId || ""))));
   const latest = useRef(onPaid);
@@ -53,8 +57,8 @@ export default function PayLinkQr({ invoiceId, amountCents, knownPayments, onPai
     const started = Date.now();
     (async () => {
       try {
-        const token = await getShareToken(invoiceId);
-        const qr = await QRCode.toDataURL(payLinkUrl(invoiceId, token), { errorCorrectionLevel: "M", margin: 1, width: 560 });
+        const url = await makeUrl(invoiceId);
+        const qr = await QRCode.toDataURL(url, { errorCorrectionLevel: "M", margin: 1, width: 560 });
         if (!live) return;
         setState((s) => ({ ...s, phase: "open", qr }));
         const tick = async () => {
@@ -85,16 +89,18 @@ export default function PayLinkQr({ invoiceId, amountCents, knownPayments, onPai
   return (
     <div className="flex flex-col gap-3">
       <div className="rounded-2xl bg-white text-neutral-900 p-4 flex flex-col items-center gap-2 text-center shadow-lg">
-        <p className="text-sm font-semibold">Scan with your phone camera to pay invoice #{invoiceId}</p>
+        <p className="text-sm font-semibold">{walkup ? "Scan with your phone camera to pay" : `Scan with your phone camera to pay invoice #${invoiceId}`}</p>
         <p className="text-3xl font-bold">{formatMoney(amountCents / 100)}</p>
         {state.qr ? (
-          <img src={state.qr} alt={`QR code to pay invoice #${invoiceId}`} className="w-full max-w-[280px] aspect-square" />
+          <img src={state.qr} alt={walkup ? `QR code to pay ${formatMoney(amountCents / 100)}` : `QR code to pay invoice #${invoiceId}`} className="w-full max-w-[280px] aspect-square" />
         ) : (
           <div className="w-full max-w-[280px] aspect-square flex items-center justify-center text-neutral-500" role="status">
             <i className="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i> Making QR code…
           </div>
         )}
-        <p className="text-xs">Opens the invoice&apos;s pay page: deposit or full balance. Credit cards add the card fee; debit cards don&apos;t.</p>
+        <p className="text-xs">
+          {walkup ? "Credit cards add the card fee; debit cards don't. The QR works for 30 minutes." : "Opens the invoice's pay page: deposit or full balance. Credit cards add the card fee; debit cards don't."}
+        </p>
       </div>
       <p className="glass-panel p-3 text-sm text-center" role="status" aria-live="polite">
         {state.stopped ? (

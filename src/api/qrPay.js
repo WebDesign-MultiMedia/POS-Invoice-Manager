@@ -90,3 +90,10 @@ export function readPendingQr() {
     return null;
   }
 }
+
+// Charge Amount's QR (Pay with Card): a signed walk-up pay page where credit
+// cards pay the card fee. → { id, amt, exp, name, note, token }
+export async function createWalkupLink({ invoiceId, baseAmountCents, name, note }) {
+  if (isDemo()) return { id: invoiceId, amt: baseAmountCents, exp: Date.now() + 30 * 60 * 1000, name: name || "", note: note || "", token: "demo" };
+  return post({ action: "walkup-link", invoiceId, baseAmountCents, name, note });
+}

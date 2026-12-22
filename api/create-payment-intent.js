@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { calcSurcharge } from "../src/lib/surcharge.js";
-import { isValidShareToken, requireAccess } from "./_lib/auth.js";
+import { isValidShareToken, isValidWalkupToken, requireAccess, walkupTokenFor } from "./_lib/auth.js";
 import { can } from "./_lib/permissions.js";
 import { sheetdbBase, sheetdbFetch, sheetdbHeaders } from "./_lib/sheetdb.js";
 import { orderStamp } from "./_lib/stamp.js";
@@ -37,6 +37,10 @@ export default async function handler(req, res) {
   // The customer's invoice link (no login, a signed token instead): pay the
   // invoice's balance by card. See "Pay from the invoice link" below.
   const action = req.body?.action;
+  // A walk-up QR pay page (CP-… order id, server-signed amount).
+  if ((action === "share-pay" || action === "share-record") && WALKUP_ID.test(String(req.body?.invoiceId || ""))) {
+    return action === "share-pay" ? walkupPay(req, res) : walkupRecord(req, res);
+  }
   if (action === "share-pay") return sharePay(req, res);
   if (action === "share-record") return shareRecord(req, res);
 
@@ -47,6 +51,7 @@ export default async function handler(req, res) {
 
   // Pay by QR (Event Sales): the customer pays on their own phone.
   if (action === "qr-create") return qrCreate(req, res, session);
+  if (action === "walkup-link") return walkupLink(req, res, session);
   if (action === "qr-status" || action === "qr-cancel") return qrCheck(req, res, action === "qr-cancel");
 
   const { paymentMethodId, baseAmountCents, invoiceId, email, description, note } = req.body || {};
@@ -336,7 +341,7 @@ async function alertOwner(intent, invoice, cardPayments, saved) {
 
 // Saves a paid invoice-link payment to the CardPayments tab, once.
 // True when it was saved now, false when it was already there.
-async function recordSharePayment(intent, existing) {
+async function recordSharePayment(intent, existing, { note, soldBy } = {}) {
   if (existing.some((p) => String(p.PaymentIntentId) === intent.id)) return false;
   const md = intent.metadata || {};
   const charge = intent.latest_charge && typeof intent.latest_charge === "object" ? intent.latest_charge : null;
@@ -356,8 +361,8 @@ async function recordSharePayment(intent, existing) {
     Phone: "",
     InvoiceId: md.invoice_no || "",
     Items: "",
-    Note: md.payment_kind === "deposit" ? "Deposit paid from the invoice link" : "Paid from the invoice link",
-    SoldBy: "Customer (invoice link)",
+    Note: note ?? (md.payment_kind === "deposit" ? "Deposit paid from the invoice link" : "Paid from the invoice link"),
+    SoldBy: soldBy || "Customer (invoice link)",
   };
   const response = await sheetdbFetch(`${sheetdbBase()}?sheet=CardPayments`, {
     method: "POST",
@@ -471,5 +476,157 @@ async function shareRecord(req, res) {
   } catch (err) {
     console.error("share-record error:", err?.type, err?.code, err?.message);
     return res.status(500).json({ error: "Your payment went through, but we couldn't note it on the invoice. Please let us know." });
+  }
+}
+
+// ── Walk-up QR pay link ──────────────────────────────────────────────────
+// Pay with Card → Charge Amount → QR pay shows a QR of a small pay page
+// for that one charge, so credit cards pay the card fee like everywhere
+// else (Stripe's checkout QR can't add it). Staff ask for the link here
+// (logged in, with Pay with Card); the page is public but its token signs
+// the order id, amount, name, note and a 30-minute expiry. It can be paid
+// once: a CardPayments row for that order id means it's paid.
+const WALKUP_ID = /^CP-\d{6}-\d{6}$/;
+const WALKUP_LIFETIME_MS = 30 * 60 * 1000;
+// After the bank's extra check, the payment may be saved a bit after expiry.
+const WALKUP_RECORD_GRACE_MS = 30 * 60 * 1000;
+const WALKUP_SOURCE = "walkup_link";
+
+const cleanText = (value, max) =>
+  String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
+async function walkupLink(req, res, session) {
+  if (!can(session, "pay")) return res.status(403).json({ error: "Only Pay with Card can make this QR." });
+  const { invoiceId, baseAmountCents, name, note } = req.body || {};
+  if (!WALKUP_ID.test(String(invoiceId || ""))) return res.status(400).json({ error: "Missing order id." });
+  if (!Number.isInteger(baseAmountCents) || baseAmountCents < 50) return res.status(400).json({ error: "QR pay needs an amount of at least $0.50." });
+  if (baseAmountCents > MAX_CHARGE_CENTS) return res.status(400).json({ error: "That amount is too big to charge here. Check the amount." });
+  const fields = { id: String(invoiceId), amt: baseAmountCents, exp: Date.now() + WALKUP_LIFETIME_MS, name: cleanText(name, 60), note: cleanText(note, 120) };
+  return res.status(200).json({ ...fields, token: walkupTokenFor(fields) });
+}
+
+// The signed fields from the request, or null (and an error sent).
+function checkWalkupRequest(req, res, graceMs = 0) {
+  const { invoiceId, token, walkup } = req.body || {};
+  const fields = {
+    id: String(invoiceId || ""),
+    amt: Number(walkup?.amt),
+    exp: Number(walkup?.exp),
+    name: String(walkup?.name ?? ""),
+    note: String(walkup?.note ?? ""),
+  };
+  if (!WALKUP_ID.test(fields.id) || !Number.isInteger(fields.amt) || !Number.isFinite(fields.exp) || !isValidWalkupToken(fields, String(token || ""))) {
+    res.status(404).json({ error: "This payment link isn't valid." });
+    return null;
+  }
+  if (Date.now() > fields.exp + graceMs) {
+    res.status(410).json({ error: "This QR code expired. Please ask for a new one." });
+    return null;
+  }
+  if (tooManyTries(`ip:${clientIp(req)}`) || tooManyTries(`invoice:${fields.id}`)) {
+    res.status(429).json({ error: "Too many tries. Please wait a few minutes and try again." });
+    return null;
+  }
+  return fields;
+}
+
+async function walkupPayments(id) {
+  const base = sheetdbBase();
+  if (!base) throw new Error("SHEETDB_ID is not set");
+  const rows = await sheetJson(`${base}/search?InvoiceId=${encodeURIComponent(id)}&sheet=CardPayments`);
+  return (Array.isArray(rows) ? rows : []).filter((p) => String(p.InvoiceId) === id);
+}
+
+const walkupRecordOptions = (md) => ({ note: md.note || "Paid by QR", soldBy: "Customer (QR)" });
+
+async function walkupPay(req, res) {
+  const fields = checkWalkupRequest(req, res);
+  if (!fields) return;
+  const { paymentMethodId, email } = req.body || {};
+  if (typeof paymentMethodId !== "string" || !paymentMethodId) return res.status(400).json({ error: "Missing card details." });
+  if (fields.amt < 50 || fields.amt > MAX_CHARGE_CENTS) return res.status(400).json({ error: "This payment link isn't valid." });
+  try {
+    const existing = await walkupPayments(fields.id);
+    if (existing.length) return res.status(409).json({ error: "This was already paid." });
+
+    const paymentMethod = await stripe.paymentMethods.retrieve(paymentMethodId);
+    const funding = paymentMethod.card?.funding;
+    const { surchargeCents, totalCents } = calcSurcharge(fields.amt, funding);
+    const percent = ((surchargeCents / fields.amt) * 100).toFixed(1);
+    const feeLine = surchargeCents > 0 ? `Card Processing Fee (${percent}%) — $${(surchargeCents / 100).toFixed(2)}` : "";
+    const mail = typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? email.trim() : undefined;
+
+    const intent = await stripe.paymentIntents.create({
+      amount: totalCents,
+      currency: "usd",
+      payment_method: paymentMethodId,
+      payment_method_types: ["card"],
+      confirm: true,
+      receipt_email: mail,
+      description: [`Order ID: ${fields.id}`, fields.note ? `Note: ${fields.note}` : "", feeLine].filter(Boolean).join("\n"),
+      expand: ["latest_charge"],
+      metadata: {
+        source: WALKUP_SOURCE,
+        payment_kind: "full",
+        card_funding: funding || "unknown",
+        invoice_no: fields.id,
+        customer_name: fields.name,
+        note: fields.note,
+        base_amount_cents: String(fields.amt),
+        surcharge_cents: String(surchargeCents),
+        card_processing_fee: `$${(surchargeCents / 100).toFixed(2)}`,
+        fee_percentage: surchargeCents > 0 ? `${percent}%` : "0.0%",
+        fee_calculation_method: surchargeCents > 0 ? "dynamic_pass_through_capped_3pct" : "exempt",
+      },
+    });
+
+    let recorded = false;
+    if (intent.status === "succeeded") {
+      try {
+        await recordSharePayment(intent, existing, walkupRecordOptions(intent.metadata));
+        recorded = true;
+      } catch (err) {
+        console.error("walkup-pay: paid, but not saved to the sheet:", intent.id, err?.message);
+      }
+    }
+    return res.status(200).json({
+      id: intent.id,
+      clientSecret: intent.client_secret,
+      status: intent.status,
+      funding: funding || "unknown",
+      cardBrand: paymentMethod.card?.brand || "",
+      cardLast4: paymentMethod.card?.last4 || "",
+      baseAmountCents: fields.amt,
+      surchargeCents,
+      totalCents,
+      kind: "full",
+      remainingCents: 0,
+      receiptUrl: intent.latest_charge?.receipt_url || null,
+      recorded,
+    });
+  } catch (err) {
+    console.error("walkup-pay error:", err?.type, err?.code, err?.message);
+    const { status, error } = publicError(err);
+    return res.status(status).json({ error });
+  }
+}
+
+async function walkupRecord(req, res) {
+  const fields = checkWalkupRequest(req, res, WALKUP_RECORD_GRACE_MS);
+  if (!fields) return;
+  const intentId = String(req.body?.paymentIntentId || "");
+  if (!PI_ID.test(intentId)) return res.status(400).json({ error: "Unknown payment." });
+  try {
+    const intent = await stripe.paymentIntents.retrieve(intentId, { expand: ["latest_charge"] });
+    if (intent.metadata?.source !== WALKUP_SOURCE || intent.metadata?.invoice_no !== fields.id) return res.status(404).json({ error: "Unknown payment." });
+    if (intent.status !== "succeeded") return res.status(409).json({ error: "The payment wasn't completed." });
+    await recordSharePayment(intent, await walkupPayments(fields.id), walkupRecordOptions(intent.metadata));
+    return res.status(200).json({ recorded: true, receiptUrl: intent.latest_charge?.receipt_url || null });
+  } catch (err) {
+    console.error("walkup-record error:", err?.type, err?.code, err?.message);
+    return res.status(500).json({ error: "Your payment went through, but we couldn't note it. Please let us know." });
   }
 }

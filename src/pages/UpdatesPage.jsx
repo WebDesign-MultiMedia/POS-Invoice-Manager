@@ -9,6 +9,12 @@ import { useAuth } from "../lib/auth.jsx";
 export const UPDATES = [
   {
     icon: "fa-qrcode",
+    title: "Charge Amount QR adds the card fee",
+    date: "2026-12-22",
+    body: "In Pay with Card → Charge Amount, QR pay now opens a pay page for that amount on the customer's phone: credit cards add the card fee, debit cards don't. It records by itself and your screen shows Payment successful. The QR works for 30 minutes and can only be paid once.",
+  },
+  {
+    icon: "fa-qrcode",
     title: "Pay Invoice QR opens the pay link",
     date: "2026-12-22",
     body: "In Pay with Card → Pay Invoice, QR pay now shows the invoice's pay link as a QR code. The customer scans it and pays on their phone: credit cards add the card fee, debit doesn't, and they can pick the deposit or the full balance. Your screen shows Payment successful by itself (or tap Check if paid). Charge Amount and Event Sales keep the quick QR.",
