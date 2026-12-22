@@ -13,6 +13,7 @@ import { saleToOrderForm } from "../lib/saleToOrder.js";
 import { useAuth } from "../lib/auth.jsx";
 import ZelleQrCard from "../components/ZelleQrCard.jsx";
 import QrPayPanel from "../components/QrPayPanel.jsx";
+import CardTypeChooser from "../components/CardTypeChooser.jsx";
 import { cancelQrPayment, readPendingQr, savePendingQr } from "../api/qrPay.js";
 import TextReceiptButton from "../components/TextReceipt.jsx";
 import { fetchZelleAlerts } from "../api/zelle.js";
@@ -89,6 +90,10 @@ export default function EventSalesPage() {
   const [note, setNote] = useState("");
   const [saleId, setSaleId] = useState(newEventSaleId);
   const [method, setMethod] = useState(null);
+  // QR pay asks debit or credit first; credit puts the card fee in the QR.
+  // Asked again whenever the pay method changes.
+  const [qrCardType, setQrCardType] = useState(null);
+  useEffect(() => setQrCardType(null), [method]);
   const [cashInput, setCashInput] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
@@ -612,15 +617,20 @@ export default function EventSalesPage() {
             {method === "QR pay" &&
               (totalCents < 50 ? (
                 <p className="glass-panel p-3 text-sm text-center">QR pay needs a total of at least $0.50.</p>
+              ) : !qrCardType ? (
+                // Ask first: credit puts the card fee in the QR.
+                <CardTypeChooser baseAmountCents={totalCents} onPick={setQrCardType} />
               ) : (
                 <QrPayPanel
+                  key={qrCardType}
+                  cardType={qrCardType}
                   baseAmountCents={totalCents}
                   invoiceId={activeSaleId}
                   description={receiptDescription}
                   note={note.trim() || undefined}
                   onStart={onQrStart}
                   onPaid={onQrPaid}
-                  onCancel={() => setMethod(null)}
+                  onCancel={() => setQrCardType(null)}
                   onLeave={closeQr}
                 />
               ))}

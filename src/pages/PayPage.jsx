@@ -20,6 +20,7 @@ import { depositOwed, invoiceBalance, toCents } from "../lib/totals.js";
 import CardPrices from "../components/CardPrices.jsx";
 import QrPayPanel from "../components/QrPayPanel.jsx";
 import { calcSurcharge } from "../lib/surcharge.js";
+import CardTypeChooser from "../components/CardTypeChooser.jsx";
 import PayLinkQr, { payLinkUrl } from "../components/PayLinkQr.jsx";
 import { cancelQrPayment } from "../api/qrPay.js";
 import { STRIPE_APP_STORE_URL, STRIPE_SHORTCUT_NAME, isAppleMobile, stripeAppUrl, tapPaymentResult } from "../lib/tapToPay.js";
@@ -81,6 +82,8 @@ export default function PayPage() {
   // Charge Amount's QR: ask the customer first. "credit" puts the credit
   // card fee in the QR, "debit" doesn't; null shows the two choices.
   const [qrCardType, setQrCardType] = useState(null);
+  // Tap to Pay asks the same: credit copies (and records) the price with the fee.
+  const [tapCardType, setTapCardType] = useState(null);
   const settledQr = useRef(new Set());
 
   const loadInvoice = async (id) => {
@@ -126,6 +129,7 @@ export default function PayPage() {
     setReceipt(null);
     setPayWith("card");
     setQrCardType(null);
+    setTapCardType(null);
   };
 
   // Card payments taken, newest first. Hidden so the page is just the
@@ -282,13 +286,15 @@ export default function PayPage() {
   // Tap to Pay: copies the amount, then opens the Stripe app, where the
   // customer taps their card or phone on this iPhone. Stripe can't tell
   // the app when it's done, so staff press "Customer paid" after.
+  const tapFeeCents = tapCardType === "credit" ? calcSurcharge(baseAmountCents, "credit").surchargeCents : 0;
+  const tapTotalCents = baseAmountCents + tapFeeCents;
   const openStripeApp = async () => {
-    await copyText((baseAmountCents / 100).toFixed(2));
+    await copyText((tapTotalCents / 100).toFixed(2));
     window.location.href = stripeAppUrl();
   };
   const recordTapPayment = async () => {
     const ok = await Swal.fire({
-      title: `Paid ${formatMoney(baseAmountCents / 100)}?`,
+      title: `Paid ${formatMoney(tapTotalCents / 100)}?`,
       text: "Only press Yes once the Stripe app showed the payment went through.",
       icon: "question",
       theme: "dark",
@@ -296,7 +302,7 @@ export default function PayPage() {
       confirmButtonText: "Yes, it's paid",
       cancelButtonText: "Not yet",
     });
-    if (ok.isConfirmed) handlePaid(tapPaymentResult(baseAmountCents));
+    if (ok.isConfirmed) handlePaid(tapPaymentResult(baseAmountCents, tapFeeCents, tapCardType));
   };
 
   // Copies the Stripe receipt link (fallback for desktops where sms: does
@@ -525,23 +531,7 @@ export default function PayPage() {
 
             {/* Charge Amount: ask debit or credit first; credit puts the
                 card fee in the QR. */}
-            {payWith === "qr" && mode === "amount" && baseAmountCents >= 50 && !qrCardType && (
-              <div className="flex flex-col gap-3">
-                <p className="text-sm font-semibold text-center">Ask the customer: debit or credit card?</p>
-                <button type="button" className="btn-3d justify-between !px-4" onClick={() => setQrCardType("debit")}>
-                  <span>
-                    <i className="fa-solid fa-building-columns mr-1.5" aria-hidden="true"></i> Debit card <span className="font-normal opacity-80">· no fee</span>
-                  </span>
-                  <span className="tabular-nums">{formatMoney(baseAmountCents / 100)}</span>
-                </button>
-                <button type="button" className="btn-3d justify-between !px-4" onClick={() => setQrCardType("credit")}>
-                  <span>
-                    <i className="fa-solid fa-credit-card mr-1.5" aria-hidden="true"></i> Credit card <span className="font-normal opacity-80">· + {formatMoney(calcSurcharge(baseAmountCents, "credit").surchargeCents / 100)} fee</span>
-                  </span>
-                  <span className="tabular-nums">{formatMoney(calcSurcharge(baseAmountCents, "credit").totalCents / 100)}</span>
-                </button>
-              </div>
-            )}
+            {payWith === "qr" && mode === "amount" && baseAmountCents >= 50 && !qrCardType && <CardTypeChooser baseAmountCents={baseAmountCents} onPick={setQrCardType} />}
 
             {payWith === "qr" && mode === "amount" &&
               (baseAmountCents < 50 ? (
@@ -561,11 +551,18 @@ export default function PayPage() {
                 />
               ))}
 
-            {payWith === "tap" && (
+            {payWith === "tap" && !tapCardType && <CardTypeChooser baseAmountCents={baseAmountCents} onPick={setTapCardType} />}
+
+            {payWith === "tap" && tapCardType && (
               <div className="flex flex-col gap-3 text-center">
                 <div className="glass-panel p-4 flex flex-col gap-1">
-                  <p className="text-sm text-brand-navydeep/80">Charge in the Stripe app</p>
-                  <p className="text-3xl font-bold tabular-nums">{formatMoney(baseAmountCents / 100)}</p>
+                  <p className="text-sm text-brand-navydeep/80">Charge in the Stripe app · {tapCardType === "credit" ? "credit card" : "debit card"}</p>
+                  <p className="text-3xl font-bold tabular-nums">{formatMoney(tapTotalCents / 100)}</p>
+                  {tapFeeCents > 0 && (
+                    <p className="text-xs text-brand-navydeep/75">
+                      {formatMoney(baseAmountCents / 100)} + {formatMoney(tapFeeCents / 100)} credit card fee
+                    </p>
+                  )}
                   <p className="text-xs text-brand-navydeep/75">The amount is copied, so you can paste it in the app. The customer taps their card or phone on your iPhone.</p>
                 </div>
                 <button type="button" className="btn-3d justify-center" onClick={openStripeApp}>
@@ -589,6 +586,9 @@ export default function PayPage() {
                     </ol>
                   </details>
                 )}
+                <button type="button" className="text-xs underline text-brand-navydeep/75" onClick={() => setTapCardType(null)}>
+                  Change debit / credit
+                </button>
                 <a href={STRIPE_APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="text-xs underline text-brand-navydeep/75">
                   Don&apos;t have the Stripe app? Get it from the App Store
                 </a>
@@ -710,6 +710,7 @@ export default function PayPage() {
                     setNote("");
                     setCardPaymentId(newCardPaymentId());
                     setQrCardType(null);
+                    setTapCardType(null);
                     // Cleared so the next customer's receipt can't go to
                     // the previous customer's email or phone.
                     setEmail("");
