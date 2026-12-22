@@ -38,3 +38,12 @@ describe("pickCut: printed pages never cut through a line or picture", () => {
     expect(pickCut([{ top: 0, bottom: 2000, keep: false }], 1, 900)).toBe(900);
   });
 });
+
+describe("Print ES + EN fits each language on one page", () => {
+  it("shrinks a slightly long invoice onto one page, but not a very long one", async () => {
+    const { fitsOnePage } = await import("../src/lib/invoicePdf.js");
+    expect(fitsOnePage(700)).toBe(true);
+    expect(fitsOnePage(1200)).toBe(true);
+    expect(fitsOnePage(3000)).toBe(false);
+  });
+});
