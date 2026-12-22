@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Elements } from "@stripe/react-stripe-js";
 import Swal from "sweetalert2";
@@ -18,9 +18,9 @@ import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
 import { depositOwed, invoiceBalance, toCents } from "../lib/totals.js";
 import CardPrices from "../components/CardPrices.jsx";
+import QrPayPanel from "../components/QrPayPanel.jsx";
 import PayLinkQr, { payLinkUrl } from "../components/PayLinkQr.jsx";
-import { createWalkupLink } from "../api/qrPay.js";
-import { walkupUrl } from "../lib/walkupLink.js";
+import { cancelQrPayment } from "../api/qrPay.js";
 import { STRIPE_APP_STORE_URL, STRIPE_SHORTCUT_NAME, isAppleMobile, stripeAppUrl, tapPaymentResult } from "../lib/tapToPay.js";
 
 // Two entry points into the same card-payment flow:
@@ -77,6 +77,7 @@ export default function PayPage() {
   // How the customer pays: "card" (typed here), "qr" (scans a QR and pays
   // on their phone) or "tap" (Tap to Pay in the Stripe app on this phone).
   const [payWith, setPayWith] = useState("card");
+  const settledQr = useRef(new Set());
 
   const loadInvoice = async (id) => {
     const value = id.trim();
@@ -242,6 +243,12 @@ export default function PayPage() {
     setReceipt(result);
   };
 
+  // QR paid (or paid just as it was closed): saved once.
+  const handleQrPaid = (result, id) => {
+    if (settledQr.current.has(id)) return;
+    settledQr.current.add(id);
+    handlePaid(result);
+  };
   // Pay Invoice's QR is the invoice's pay link; the server saved the
   // payment, so this only shows it (no second sheet row).
   const handlePayLinkPaid = (row) => {
@@ -258,6 +265,14 @@ export default function PayPage() {
     });
   };
 
+  const closeQr = async (id) => {
+    try {
+      const r = await cancelQrPayment(id);
+      if (r.status === "paid") handleQrPaid(r, id);
+    } catch (err) {
+      console.warn("Couldn't close the QR payment:", err);
+    }
+  };
 
   // Tap to Pay: copies the amount, then opens the Stripe app, where the
   // customer taps their card or phone on this iPhone. Stripe can't tell
@@ -503,21 +518,20 @@ export default function PayPage() {
               <PayLinkQr key={invoice.Id} invoiceId={invoice.Id} amountCents={baseAmountCents} knownPayments={invoicePayments} onPaid={handlePayLinkPaid} onCancel={() => setPayWith("card")} />
             )}
 
-            {/* Charge Amount: a QR of a walk-up pay page for this amount, so
-                credit cards pay the card fee (the server signs the amount). */}
             {payWith === "qr" && mode === "amount" &&
               (baseAmountCents < 50 ? (
                 <p className="glass-panel p-3 text-sm text-center">QR pay needs at least $0.50.</p>
               ) : (
-                <PayLinkQr
+                <QrPayPanel
                   key={`${payInvoiceId}-${baseAmountCents}`}
-                  walkup
+                  baseAmountCents={baseAmountCents}
                   invoiceId={payInvoiceId}
-                  amountCents={baseAmountCents}
-                  knownPayments={[]}
-                  makeUrl={async (id) => walkupUrl(await createWalkupLink({ invoiceId: id, baseAmountCents, name: customerName.trim(), note: note.trim() }))}
-                  onPaid={handlePayLinkPaid}
+                  description={mode === "amount" ? receiptDescription : `Invoice #${payInvoiceId}`}
+                  note={mode === "amount" ? note.trim() || undefined : undefined}
+                  onStart={() => {}}
+                  onPaid={handleQrPaid}
                   onCancel={() => setPayWith("card")}
+                  onLeave={closeQr}
                 />
               ))}
 

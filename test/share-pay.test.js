@@ -19,7 +19,7 @@ vi.mock("stripe", () => ({
 }));
 
 const { default: handler, resetShareTries } = await import("../api/create-payment-intent.js");
-const { shareTokenFor, walkupTokenFor } = await import("../api/_lib/auth.js");
+const { shareTokenFor } = await import("../api/_lib/auth.js");
 
 let invoice;
 let payments;
@@ -216,40 +216,6 @@ describe("pay from the invoice link", () => {
       twilioSend.mockClear();
       expect((await pay()).statusCode).toBe(200);
       expect(twilioSend).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("walk-up QR pay page (Charge Amount)", () => {
-    const fields = () => ({ id: "CP-261222-101500", amt: 2000, exp: Date.now() + 10 * 60 * 1000, name: "Maria", note: "tacos" });
-    const payWalkup = (f, extra = {}) =>
-      post({ action: "share-pay", invoiceId: f.id, token: walkupTokenFor(f), paymentMethodId: "pm_1", walkup: { amt: f.amt, exp: f.exp, name: f.name, note: f.note }, ...extra });
-
-    it("charges the signed amount plus the credit card fee and saves it once", async () => {
-      const f = fields();
-      const res = await payWalkup(f);
-      expect(res.statusCode).toBe(200);
-      const params = stripeMock.paymentIntents.create.mock.calls[0][0];
-      expect(params.amount).toBe(2060);
-      expect(params.metadata).toMatchObject({ source: "walkup_link", invoice_no: f.id, surcharge_cents: "60" });
-      expect(posted).toEqual([expect.objectContaining({ InvoiceId: f.id, Amount: "20.00", Fee: "0.60", Total: "20.60", Name: "Maria", Note: "tacos", SoldBy: "Customer (QR)" })]);
-    });
-
-    it("debit cards pay no fee", async () => {
-      stripeMock.paymentMethods.retrieve.mockResolvedValue({ card: { funding: "debit", brand: "visa", last4: "5556" } });
-      await payWalkup(fields());
-      expect(stripeMock.paymentIntents.create.mock.calls[0][0].amount).toBe(2000);
-    });
-
-    it("refuses a changed amount, a bad token, an expired QR, or a second payment", async () => {
-      const f = fields();
-      const tampered = await post({ action: "share-pay", invoiceId: f.id, token: walkupTokenFor(f), paymentMethodId: "pm_1", walkup: { ...f, amt: 50 } });
-      expect(tampered.statusCode).toBe(404);
-      expect((await payWalkup(f, { token: "nope" })).statusCode).toBe(404);
-      const old = { ...fields(), exp: Date.now() - 1000 };
-      expect((await payWalkup(old)).statusCode).toBe(410);
-      payments = [{ InvoiceId: f.id, PaymentIntentId: "pi_3Earlier12345678" }];
-      expect((await payWalkup(f)).statusCode).toBe(409);
-      expect(stripeMock.paymentIntents.create).not.toHaveBeenCalled();
     });
   });
 });

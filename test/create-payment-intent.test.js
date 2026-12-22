@@ -178,17 +178,6 @@ describe("Pay by QR (Event Sales)", () => {
     expect(stripeMock.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
-  it("signs a walk-up QR pay link for Charge Amount, 30 minutes long", async () => {
-    const res = await post({ action: "walkup-link", invoiceId: "CP-261222-101500", baseAmountCents: 2000, name: "Maria", note: "tacos" });
-    expect(res.statusCode).toBe(200);
-    expect(res.body).toMatchObject({ id: "CP-261222-101500", amt: 2000, name: "Maria", note: "tacos" });
-    expect(res.body.token).toMatch(/^[A-Za-z0-9_-]{32}$/);
-    expect(res.body.exp - Date.now()).toBeGreaterThan(29 * 60 * 1000);
-    expect((await post({ action: "walkup-link", invoiceId: "713", baseAmountCents: 2000 })).statusCode).toBe(400);
-    expect((await post({ action: "walkup-link", invoiceId: "CP-261222-101500", baseAmountCents: 20 })).statusCode).toBe(400);
-    expect((await post({ action: "walkup-link", invoiceId: "CP-261222-101500", baseAmountCents: 2000 }, { cookie: null })).statusCode).toBe(401);
-  });
-
   it("needs a login", async () => {
     const res = await post({ action: "qr-create", baseAmountCents: 1250, invoiceId: "EV-261116-120000" }, { cookie: null });
     expect(res.statusCode).toBe(401);
