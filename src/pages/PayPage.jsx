@@ -122,9 +122,13 @@ export default function PayPage() {
     setPayWith("card");
   };
 
-  // Card payments taken, newest first, listed under the form.
+  // Card payments taken, newest first. Hidden so the page is just the
+  // payment; "Recent card payments" at the bottom opens them (and only
+  // then reads them from the sheet).
+  const [showRecent, setShowRecent] = useState(false);
   const [recentPayments, setRecentPayments] = useState({ payments: [], loading: true, error: false });
   useEffect(() => {
+    if (!showRecent) return;
     let live = true;
     // Card payment rows don't store the order type (Delivery, Pick-up,
     // Catering), so it comes from each payment's order. If the orders
@@ -142,7 +146,7 @@ export default function PayPage() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [showRecent]);
 
   const invoiceTotals = invoice ? invoiceBalance(invoice, invoicePayments) : null;
   const invoiceTotalDue = invoiceTotals ? invoiceTotals.balanceDue : 0;
@@ -303,7 +307,7 @@ export default function PayPage() {
 
       <PageHeader title="Pay with Card" subtitle={brand.name} />
 
-      <div className="w-full max-w-md glass-card p-6 sm:p-8 stagger-in">
+      <div className="w-full max-w-md sm:max-w-xl glass-card p-6 sm:p-8 stagger-in">
         {/* The restaurant's flag stripe; the sample café doesn't have one. */}
         {!brand.demo && (
           <div className="h-1.5 w-full rounded-full overflow-hidden flex mb-6">
@@ -661,14 +665,26 @@ export default function PayPage() {
         )}
       </div>
 
+      <button
+        type="button"
+        className="mt-6 text-sm text-brand-navydeep/75 underline underline-offset-4"
+        aria-expanded={showRecent}
+        onClick={() => setShowRecent((v) => !v)}
+      >
+        <i className={`fa-solid ${showRecent ? "fa-chevron-up" : "fa-clock-rotate-left"} mr-1`} aria-hidden="true"></i>
+        {showRecent ? "Hide recent card payments" : "Recent card payments"}
+      </button>
+      {showRecent && recentPayments.loading && <p className="mt-3 text-sm text-brand-navydeep/75" role="status">Loading…</p>}
+      {showRecent && (
       <RecentCardPayments
         {...recentPayments}
-        className="max-w-md"
+        className="max-w-md sm:max-w-xl"
         onUpdated={(id, fields) =>
           setRecentPayments((r) => ({ ...r, payments: r.payments.map((p) => (p.PaymentIntentId === id ? { ...p, ...fields } : p)) }))
         }
         onDeleted={(id) => setRecentPayments((r) => ({ ...r, payments: r.payments.filter((p) => p.PaymentIntentId !== id) }))}
       />
+      )}
     </Layout>
   );
 }
