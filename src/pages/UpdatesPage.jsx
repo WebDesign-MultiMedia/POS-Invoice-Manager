@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-credit-card",
+    title: "Debit or credit for Tap to Pay and Event Sales QR",
+    date: "2026-12-22",
+    body: "Tap to Pay (Pay with Card) and QR pay in Event Sales now ask Debit card (no fee) or Credit card (with the fee) first. Credit copies the price with the fee for the Stripe app, or puts it in the QR, and records the fee. A credit QR paid with a debit card gets the fee back by itself.",
+  },
+  {
     icon: "fa-qrcode",
     title: "Charge Amount QR: debit or credit",
     date: "2026-12-22",

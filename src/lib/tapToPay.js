@@ -22,18 +22,19 @@ export const STRIPE_APP_STORE_URL = "https://apps.apple.com/us/app/stripe-dashbo
 export const TAP_TO_PAY_LABEL = "Tap to Pay";
 
 // A CardPayments row for a Tap to Pay charge, in the same shape as a card
-// form result. No card fee (the Stripe app charges the amount typed), and
-// a "tap_" id since Stripe's own id stays in the Stripe app.
-export function tapPaymentResult(baseAmountCents, now = Date.now()) {
+// form result. feeCents: the credit card fee when staff picked Credit card
+// (the Stripe app charges the price copied, amount + fee). A "tap_" id,
+// since Stripe's own id stays in the Stripe app.
+export function tapPaymentResult(baseAmountCents, feeCents = 0, cardType = "", now = Date.now()) {
   return {
     id: `tap_${now}`,
-    funding: "unknown",
+    funding: cardType === "credit" || cardType === "debit" ? cardType : "unknown",
     cardBrand: "",
     cardLast4: "",
     cardLabel: TAP_TO_PAY_LABEL,
     baseAmountCents,
-    surchargeCents: 0,
-    totalCents: baseAmountCents,
+    surchargeCents: feeCents,
+    totalCents: baseAmountCents + feeCents,
     receiptUrl: null,
   };
 }
