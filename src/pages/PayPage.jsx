@@ -20,7 +20,7 @@ import { depositOwed, invoiceBalance, toCents } from "../lib/totals.js";
 import CardPrices from "../components/CardPrices.jsx";
 import QrPayPanel from "../components/QrPayPanel.jsx";
 import { cancelQrPayment } from "../api/qrPay.js";
-import { STRIPE_APP_STORE_URL, STRIPE_APP_URL, tapPaymentResult } from "../lib/tapToPay.js";
+import { STRIPE_APP_STORE_URL, STRIPE_SHORTCUT_NAME, isAppleMobile, stripeAppUrl, tapPaymentResult } from "../lib/tapToPay.js";
 
 // Two entry points into the same card-payment flow:
 //  - "amount": staff types a dollar figure on the spot (pop-up/street
@@ -262,7 +262,7 @@ export default function PayPage() {
   // the app when it's done, so staff press "Customer paid" after.
   const openStripeApp = async () => {
     await copyText((baseAmountCents / 100).toFixed(2));
-    window.location.href = STRIPE_APP_URL;
+    window.location.href = stripeAppUrl();
   };
   const recordTapPayment = async () => {
     const ok = await Swal.fire({
@@ -527,6 +527,21 @@ export default function PayPage() {
                 <button type="button" className="btn-3d justify-center !bg-none !bg-transparent border border-brand-navy/40 text-brand-navy" onClick={recordTapPayment}>
                   <i className="fa-solid fa-circle-check" aria-hidden="true"></i> Customer paid, record it
                 </button>
+                {isAppleMobile() && (
+                  <details className="glass-panel p-3 text-left text-xs text-brand-navydeep/85">
+                    <summary className="font-semibold cursor-pointer">First time on this iPhone? Set up the button (1 minute)</summary>
+                    <ol className="mt-2 ml-4 list-decimal flex flex-col gap-1">
+                      <li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li>
+                      <li>
+                        Tap <b>Add Action</b>, search <b>Open App</b>, tap it, then tap <b>App</b> and pick <b>Stripe</b>.
+                      </li>
+                      <li>
+                        Tap the name at the top and call it exactly <b>{STRIPE_SHORTCUT_NAME}</b>. Tap <b>Done</b>.
+                      </li>
+                      <li>Come back here and tap Open the Stripe app. The first time, iPhone may ask to allow it: tap Allow.</li>
+                    </ol>
+                  </details>
+                )}
                 <a href={STRIPE_APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="text-xs underline text-brand-navydeep/75">
                   Don&apos;t have the Stripe app? Get it from the App Store
                 </a>

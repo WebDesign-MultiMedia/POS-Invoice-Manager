@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-mobile-screen-button",
+    title: "Tap to Pay opens the Stripe app",
+    date: "2026-12-22",
+    body: "On iPhone, Open the Stripe app now opens the real Stripe app through a Shortcut called \"Open Stripe\". Make it once in the Shortcuts app (the steps are under the button on Pay with Card → Tap to Pay).",
+  },
+  {
     icon: "fa-expand",
     title: "Pay with Card shows just the payment",
     date: "2026-12-22",
