@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-qrcode",
+    title: "Pay Invoice QR opens the pay link",
+    date: "2026-12-22",
+    body: "In Pay with Card → Pay Invoice, QR pay now shows the invoice's pay link as a QR code. The customer scans it and pays on their phone: credit cards add the card fee, debit doesn't, and they can pick the deposit or the full balance. Your screen shows Payment successful by itself (or tap Check if paid). Charge Amount and Event Sales keep the quick QR.",
+  },
+  {
     icon: "fa-mobile-screen-button",
     title: "Tap to Pay opens the Stripe app",
     date: "2026-12-22",
