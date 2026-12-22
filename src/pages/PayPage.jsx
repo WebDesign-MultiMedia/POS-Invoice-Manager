@@ -19,6 +19,7 @@ import { friendlyMessage } from "../lib/errors.js";
 import { depositOwed, invoiceBalance, toCents } from "../lib/totals.js";
 import CardPrices from "../components/CardPrices.jsx";
 import QrPayPanel from "../components/QrPayPanel.jsx";
+import PayLinkQr, { payLinkUrl } from "../components/PayLinkQr.jsx";
 import { cancelQrPayment } from "../api/qrPay.js";
 import { STRIPE_APP_STORE_URL, STRIPE_SHORTCUT_NAME, isAppleMobile, stripeAppUrl, tapPaymentResult } from "../lib/tapToPay.js";
 
@@ -181,7 +182,7 @@ export default function PayPage() {
     setSendingLink(true);
     try {
       const token = await getShareToken(invoice.Id);
-      const url = `${window.location.origin}/pay?share=1&id=${encodeURIComponent(invoice.Id)}&token=${encodeURIComponent(token)}`;
+      const url = payLinkUrl(invoice.Id, token);
       const message = `${brand.name}: puede pagar su pedido #${invoice.Id} con tarjeta aquí / you can pay your order #${invoice.Id} by card here: ${url}`;
       const demoNote = brand.demo ? " (Demo: this link only opens in this browser.)" : "";
       if (navigator.share && /iphone|ipad|android/i.test(navigator.userAgent)) {
@@ -248,6 +249,22 @@ export default function PayPage() {
     settledQr.current.add(id);
     handlePaid(result);
   };
+  // Pay Invoice's QR is the invoice's pay link; the server saved the
+  // payment, so this only shows it (no second sheet row).
+  const handlePayLinkPaid = (row) => {
+    setInvoicePayments((list) => [...list, row]);
+    setRecentPayments((r) => ({ ...r, payments: [{ ...row, OrderType: invoice?.PickupDelivery || "" }, ...r.payments] }));
+    setReceipt({
+      id: row.PaymentIntentId,
+      funding: row.Funding,
+      cardLabel: row.Card,
+      baseAmountCents: toCents(toNumber(row.Amount) || 0),
+      surchargeCents: toCents(toNumber(row.Fee) || 0),
+      totalCents: toCents(toNumber(row.Total) || 0),
+      receiptUrl: null,
+    });
+  };
+
   const closeQr = async (id) => {
     try {
       const r = await cancelQrPayment(id);
@@ -497,7 +514,11 @@ export default function PayPage() {
               ))}
             </div>
 
-            {payWith === "qr" &&
+            {payWith === "qr" && mode === "invoice" && invoice?.Id && baseAmountCents >= 50 && (
+              <PayLinkQr key={invoice.Id} invoiceId={invoice.Id} amountCents={baseAmountCents} knownPayments={invoicePayments} onPaid={handlePayLinkPaid} onCancel={() => setPayWith("card")} />
+            )}
+
+            {payWith === "qr" && mode === "amount" &&
               (baseAmountCents < 50 ? (
                 <p className="glass-panel p-3 text-sm text-center">QR pay needs at least $0.50.</p>
               ) : (
@@ -624,11 +645,12 @@ export default function PayPage() {
                 <span>Total charged</span>
                 <span>{formatMoney(receipt.totalCents / 100)}</span>
               </div>
-              {receipt.cardLast4 && (
+              {(receipt.cardLast4 || receipt.cardLabel) && (
                 <div className="flex justify-between pt-1 text-xs text-brand-navydeep/75">
                   <span>Paid with</span>
                   <span>
-                    {formatCardLabel(receipt.cardBrand, receipt.cardLast4)} · {receipt.funding === "debit" ? "Debit" : "Credit"}
+                    {receipt.cardLabel || formatCardLabel(receipt.cardBrand, receipt.cardLast4)}
+                    {receipt.funding === "debit" ? " · Debit" : receipt.funding === "credit" ? " · Credit" : ""}
                   </span>
                 </div>
               )}
