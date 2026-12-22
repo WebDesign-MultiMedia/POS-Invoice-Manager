@@ -85,6 +85,7 @@ export const DEMO_BRAND = {
   location: "123 Example St, Anytown",
   pageTitle: "Demo | POS-Invoice-Manager",
   smsPrefix: "Demo Café: ",
+  website: { url: "https://example.com", label: "example.com" },
 };
 
 // Generic sample menu for Event Sales in the demo.

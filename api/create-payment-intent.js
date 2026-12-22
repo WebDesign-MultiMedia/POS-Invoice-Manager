@@ -6,6 +6,7 @@ import { sheetdbBase, sheetdbFetch, sheetdbHeaders } from "./_lib/sheetdb.js";
 import { orderStamp } from "./_lib/stamp.js";
 import { depositOwed, invoiceBalance, toCents } from "../src/lib/totals.js";
 import { formatCardLabel } from "../src/lib/format.js";
+import { paymentAlertText, textOwner } from "./_lib/ownerAlert.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -45,7 +46,7 @@ export default async function handler(req, res) {
   if (!session) return;
 
   // Pay by QR (Event Sales): the customer pays on their own phone.
-  if (action === "qr-create") return qrCreate(req, res);
+  if (action === "qr-create") return qrCreate(req, res, session);
   if (action === "qr-status" || action === "qr-cancel") return qrCheck(req, res, action === "qr-cancel");
 
   const { paymentMethodId, baseAmountCents, invoiceId, email, description, note } = req.body || {};
@@ -146,9 +147,14 @@ function siteOrigin(req) {
   return `${proto}://${host}`;
 }
 
-async function qrCreate(req, res) {
+// Pay with Card can show a QR too: for an invoice (its number) or a walk-up
+// charge (CP-…). Staff with only Event Sales stay limited to event sales.
+const QR_PAY_ID = /^(\d{1,12}|CP-\d{6}-\d{6})$/;
+
+async function qrCreate(req, res, session) {
   const { baseAmountCents, invoiceId, email, description, note } = req.body || {};
-  if (!EVENT_SALE_ID.test(String(invoiceId || ""))) return res.status(400).json({ error: "Pay by QR is only for event sales." });
+  const qrId = String(invoiceId || "");
+  if (!EVENT_SALE_ID.test(qrId) && !(can(session, "pay") && QR_PAY_ID.test(qrId))) return res.status(400).json({ error: "Pay by QR is only for event sales and Pay with Card." });
   if (!Number.isInteger(baseAmountCents) || baseAmountCents < 50) {
     return res.status(400).json({ error: "Pay by QR needs an amount of at least $0.50." });
   }
@@ -308,9 +314,30 @@ function checkShareRequest(req, res) {
   return id;
 }
 
+// Texts the owner that a customer paid from their link (see ownerAlert.js).
+// `saved` false adds a note that it still needs adding to the sheet.
+async function alertOwner(intent, invoice, cardPayments, saved) {
+  const md = intent.metadata || {};
+  const card = intent.latest_charge?.payment_method_details?.card || {};
+  const before = invoice ? toCents(invoiceBalance(invoice, cardPayments).balanceDue) : 0;
+  await textOwner(
+    paymentAlertText({
+      invoiceId: md.invoice_no || "",
+      name: md.customer_name || invoice?.Name || "",
+      totalCents: intent.amount || 0,
+      kind: md.payment_kind,
+      brand: card.brand,
+      last4: card.last4,
+      remainingCents: Math.max(before - (Number(md.base_amount_cents) || 0), 0),
+      saved,
+    }),
+  );
+}
+
 // Saves a paid invoice-link payment to the CardPayments tab, once.
+// True when it was saved now, false when it was already there.
 async function recordSharePayment(intent, existing) {
-  if (existing.some((p) => String(p.PaymentIntentId) === intent.id)) return;
+  if (existing.some((p) => String(p.PaymentIntentId) === intent.id)) return false;
   const md = intent.metadata || {};
   const charge = intent.latest_charge && typeof intent.latest_charge === "object" ? intent.latest_charge : null;
   const card = charge?.payment_method_details?.card || {};
@@ -338,6 +365,7 @@ async function recordSharePayment(intent, existing) {
     body: JSON.stringify(row),
   });
   if (!response.ok) throw new Error(`SheetDB ${response.status}`);
+  return true;
 }
 
 async function sharePay(req, res) {
@@ -387,12 +415,14 @@ async function sharePay(req, res) {
 
     let recorded = false;
     if (intent.status === "succeeded") {
+      let isNew = true;
       try {
-        await recordSharePayment(intent, shared.cardPayments);
+        isNew = await recordSharePayment(intent, shared.cardPayments);
         recorded = true;
       } catch (err) {
         console.error("share-pay: paid, but not saved to the sheet:", intent.id, err?.message);
       }
+      if (isNew) await alertOwner(intent, shared.invoice, shared.cardPayments, recorded);
     }
     return res.status(200).json({
       id: intent.id,
@@ -429,7 +459,14 @@ async function shareRecord(req, res) {
     if (intent.metadata?.source !== SHARE_SOURCE || intent.metadata?.invoice_no !== id) return res.status(404).json({ error: "Unknown payment." });
     if (intent.status !== "succeeded") return res.status(409).json({ error: "The payment wasn't completed." });
     const shared = await loadSharedInvoice(id);
-    await recordSharePayment(intent, shared?.cardPayments || []);
+    let isNew;
+    try {
+      isNew = await recordSharePayment(intent, shared?.cardPayments || []);
+    } catch (err) {
+      await alertOwner(intent, shared?.invoice, shared?.cardPayments || [], false);
+      throw err;
+    }
+    if (isNew) await alertOwner(intent, shared?.invoice, shared?.cardPayments || [], true);
     return res.status(200).json({ recorded: true, receiptUrl: intent.latest_charge?.receipt_url || null });
   } catch (err) {
     console.error("share-record error:", err?.type, err?.code, err?.message);

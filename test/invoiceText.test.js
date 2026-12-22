@@ -60,3 +60,13 @@ describe("Christmas message", () => {
     }
   });
 });
+
+describe("We cater events line", () => {
+  it("is in both languages, and the demo links to a made-up site", async () => {
+    const { INVOICE_TEXT } = await import("../src/lib/invoiceText.js");
+    const { DEMO_BRAND } = await import("../src/lib/demo.js");
+    expect(INVOICE_TEXT.es.weCater).toBe("Hacemos Comida Para Eventos");
+    expect(INVOICE_TEXT.en.weCater).toBeTruthy();
+    expect(DEMO_BRAND.website.url).not.toMatch(/buffet|lucia/i);
+  });
+});

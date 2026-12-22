@@ -8,6 +8,30 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-expand",
+    title: "Pay with Card shows just the payment",
+    date: "2026-12-22",
+    body: "Pay with Card is now only the payment: the list of recent card payments is hidden. Tap Recent card payments at the bottom when you want to see, edit or delete one. The payment box is also wider on iPads and computers.",
+  },
+  {
+    icon: "fa-qrcode",
+    title: "Pay with Card: QR pay and Tap to Pay",
+    date: "2026-12-21",
+    body: "Pay with Card now has three ways to pay: Card (typed in), QR pay (the customer scans the code and pays on their own phone with Apple Pay, Google Pay or a card, and it records by itself), and Tap to Pay (opens the Stripe app on your iPhone with the amount copied; once the customer taps, press Customer paid and it comes off the invoice). QR pay and Tap to Pay don't add the credit card fee.",
+  },
+  {
+    icon: "fa-comment-sms",
+    title: "Text to your phone when a customer pays by card",
+    date: "2026-12-21",
+    body: "When a customer pays from their pay link (also weekend website orders), you get a text right away: how much, who, which invoice, deposit or full, the card, and the balance left. Turn it on by adding your phone number in Vercel as OWNER_ALERT_PHONES.",
+  },
+  {
+    icon: "fa-utensils",
+    title: "\"Hacemos Comida Para Eventos\" on the invoice",
+    date: "2026-12-21",
+    body: "Under the Christmas message, every invoice now says Hacemos Comida Para Eventos (We Cater Events in English) with a link to BuffetLuciasFiestaMexicana.com that customers can tap.",
+  },
+  {
     icon: "fa-tree",
     title: "Christmas message on the invoice",
     date: "2026-12-21",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Elements } from "@stripe/react-stripe-js";
 import Swal from "sweetalert2";
@@ -18,6 +18,9 @@ import { copyText } from "../lib/clipboard.js";
 import { friendlyMessage } from "../lib/errors.js";
 import { depositOwed, invoiceBalance, toCents } from "../lib/totals.js";
 import CardPrices from "../components/CardPrices.jsx";
+import QrPayPanel from "../components/QrPayPanel.jsx";
+import { cancelQrPayment } from "../api/qrPay.js";
+import { STRIPE_APP_STORE_URL, STRIPE_APP_URL, tapPaymentResult } from "../lib/tapToPay.js";
 
 // Two entry points into the same card-payment flow:
 //  - "amount": staff types a dollar figure on the spot (pop-up/street
@@ -70,6 +73,10 @@ export default function PayPage() {
   const [phone, setPhone] = useState("");
   const [receipt, setReceipt] = useState(null);
   const [theme, setTheme] = useState(getTheme());
+  // How the customer pays: "card" (typed here), "qr" (scans a QR and pays
+  // on their phone) or "tap" (Tap to Pay in the Stripe app on this phone).
+  const [payWith, setPayWith] = useState("card");
+  const settledQr = useRef(new Set());
 
   const loadInvoice = async (id) => {
     const value = id.trim();
@@ -112,11 +119,16 @@ export default function PayPage() {
   const switchMode = (next) => {
     setMode(next);
     setReceipt(null);
+    setPayWith("card");
   };
 
-  // Card payments taken, newest first, listed under the form.
+  // Card payments taken, newest first. Hidden so the page is just the
+  // payment; "Recent card payments" at the bottom opens them (and only
+  // then reads them from the sheet).
+  const [showRecent, setShowRecent] = useState(false);
   const [recentPayments, setRecentPayments] = useState({ payments: [], loading: true, error: false });
   useEffect(() => {
+    if (!showRecent) return;
     let live = true;
     // Card payment rows don't store the order type (Delivery, Pick-up,
     // Catering), so it comes from each payment's order. If the orders
@@ -134,7 +146,7 @@ export default function PayPage() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [showRecent]);
 
   const invoiceTotals = invoice ? invoiceBalance(invoice, invoicePayments) : null;
   const invoiceTotalDue = invoiceTotals ? invoiceTotals.balanceDue : 0;
@@ -203,7 +215,7 @@ export default function PayPage() {
         Fee: (result.surchargeCents / 100).toFixed(2),
         Total: (result.totalCents / 100).toFixed(2),
         Funding: result.funding,
-        Card: formatCardLabel(result.cardBrand, result.cardLast4),
+        Card: result.cardLabel || formatCardLabel(result.cardBrand, result.cardLast4),
         PaymentIntentId: result.id || "",
         Name: mode === "invoice" ? invoice?.Name || "" : customerName,
         Email: email,
@@ -228,6 +240,41 @@ export default function PayPage() {
       });
     }
     setReceipt(result);
+  };
+
+  // QR paid (or paid just as it was closed): saved once.
+  const handleQrPaid = (result, id) => {
+    if (settledQr.current.has(id)) return;
+    settledQr.current.add(id);
+    handlePaid(result);
+  };
+  const closeQr = async (id) => {
+    try {
+      const r = await cancelQrPayment(id);
+      if (r.status === "paid") handleQrPaid(r, id);
+    } catch (err) {
+      console.warn("Couldn't close the QR payment:", err);
+    }
+  };
+
+  // Tap to Pay: copies the amount, then opens the Stripe app, where the
+  // customer taps their card or phone on this iPhone. Stripe can't tell
+  // the app when it's done, so staff press "Customer paid" after.
+  const openStripeApp = async () => {
+    await copyText((baseAmountCents / 100).toFixed(2));
+    window.location.href = STRIPE_APP_URL;
+  };
+  const recordTapPayment = async () => {
+    const ok = await Swal.fire({
+      title: `Paid ${formatMoney(baseAmountCents / 100)}?`,
+      text: "Only press Yes once the Stripe app showed the payment went through.",
+      icon: "question",
+      theme: "dark",
+      showCancelButton: true,
+      confirmButtonText: "Yes, it's paid",
+      cancelButtonText: "Not yet",
+    });
+    if (ok.isConfirmed) handlePaid(tapPaymentResult(baseAmountCents));
   };
 
   // Copies the Stripe receipt link (fallback for desktops where sms: does
@@ -260,7 +307,7 @@ export default function PayPage() {
 
       <PageHeader title="Pay with Card" subtitle={brand.name} />
 
-      <div className="w-full max-w-md glass-card p-6 sm:p-8 stagger-in">
+      <div className="w-full max-w-md sm:max-w-xl glass-card p-6 sm:p-8 stagger-in">
         {/* The restaurant's flag stripe; the sample café doesn't have one. */}
         {!brand.demo && (
           <div className="h-1.5 w-full rounded-full overflow-hidden flex mb-6">
@@ -430,6 +477,64 @@ export default function PayPage() {
               )}
             </div>
 
+            {/* How the customer pays. */}
+            <div className="flex glass-panel p-1 text-sm font-semibold" role="group" aria-label="How the customer pays">
+              {[
+                ["card", "fa-credit-card", "Card"],
+                ["qr", "fa-qrcode", "QR pay"],
+                ["tap", "fa-mobile-screen-button", "Tap to Pay"],
+              ].map(([key, icon, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={payWith === key}
+                  className={`flex-1 py-2 px-1 rounded-xl transition-colors whitespace-nowrap ${payWith === key ? "bg-brand-gold text-white" : "text-brand-navydeep/80"}`}
+                  onClick={() => setPayWith(key)}
+                >
+                  <i className={`fa-solid ${icon} mr-1`} aria-hidden="true"></i>
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {payWith === "qr" &&
+              (baseAmountCents < 50 ? (
+                <p className="glass-panel p-3 text-sm text-center">QR pay needs at least $0.50.</p>
+              ) : (
+                <QrPayPanel
+                  key={`${payInvoiceId}-${baseAmountCents}`}
+                  baseAmountCents={baseAmountCents}
+                  invoiceId={payInvoiceId}
+                  description={mode === "amount" ? receiptDescription : `Invoice #${payInvoiceId}`}
+                  note={mode === "amount" ? note.trim() || undefined : undefined}
+                  onStart={() => {}}
+                  onPaid={handleQrPaid}
+                  onCancel={() => setPayWith("card")}
+                  onLeave={closeQr}
+                />
+              ))}
+
+            {payWith === "tap" && (
+              <div className="flex flex-col gap-3 text-center">
+                <div className="glass-panel p-4 flex flex-col gap-1">
+                  <p className="text-sm text-brand-navydeep/80">Charge in the Stripe app</p>
+                  <p className="text-3xl font-bold tabular-nums">{formatMoney(baseAmountCents / 100)}</p>
+                  <p className="text-xs text-brand-navydeep/75">The amount is copied, so you can paste it in the app. The customer taps their card or phone on your iPhone.</p>
+                </div>
+                <button type="button" className="btn-3d justify-center" onClick={openStripeApp}>
+                  <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open the Stripe app
+                </button>
+                <button type="button" className="btn-3d justify-center !bg-none !bg-transparent border border-brand-navy/40 text-brand-navy" onClick={recordTapPayment}>
+                  <i className="fa-solid fa-circle-check" aria-hidden="true"></i> Customer paid, record it
+                </button>
+                <a href={STRIPE_APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="text-xs underline text-brand-navydeep/75">
+                  Don&apos;t have the Stripe app? Get it from the App Store
+                </a>
+              </div>
+            )}
+
+            {payWith === "card" && (
+            <>
             <div className="field-group">
               <label htmlFor="pay-email" className="field-label">
                 <i className="fa-solid fa-envelope" aria-hidden="true"></i> Email for receipt (optional)
@@ -474,6 +579,8 @@ export default function PayPage() {
                   onPaid={handlePaid}
                 />
               </Elements>
+            )}
+            </>
             )}
           </div>
         )}
@@ -558,14 +665,26 @@ export default function PayPage() {
         )}
       </div>
 
+      <button
+        type="button"
+        className="mt-6 text-sm text-brand-navydeep/75 underline underline-offset-4"
+        aria-expanded={showRecent}
+        onClick={() => setShowRecent((v) => !v)}
+      >
+        <i className={`fa-solid ${showRecent ? "fa-chevron-up" : "fa-clock-rotate-left"} mr-1`} aria-hidden="true"></i>
+        {showRecent ? "Hide recent card payments" : "Recent card payments"}
+      </button>
+      {showRecent && recentPayments.loading && <p className="mt-3 text-sm text-brand-navydeep/75" role="status">Loading…</p>}
+      {showRecent && (
       <RecentCardPayments
         {...recentPayments}
-        className="max-w-md"
+        className="max-w-md sm:max-w-xl"
         onUpdated={(id, fields) =>
           setRecentPayments((r) => ({ ...r, payments: r.payments.map((p) => (p.PaymentIntentId === id ? { ...p, ...fields } : p)) }))
         }
         onDeleted={(id) => setRecentPayments((r) => ({ ...r, payments: r.payments.filter((p) => p.PaymentIntentId !== id) }))}
       />
+      )}
     </Layout>
   );
 }
