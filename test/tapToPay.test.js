@@ -11,3 +11,15 @@ describe("Tap to Pay (Stripe app)", () => {
     expect(invoiceBalance({ Cost: "1720", Deposit: "0" }, [row]).balanceDue).toBe(0);
   });
 });
+
+describe("Open the Stripe app", () => {
+  it("runs the Open Stripe shortcut on iPhone and iPad, and opens Stripe's website elsewhere", async () => {
+    const { stripeAppUrl } = await import("../src/lib/tapToPay.js");
+    const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
+    const ipad = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.2 Safari/605.1.15";
+    expect(stripeAppUrl(iphone, 5)).toBe("shortcuts://run-shortcut?name=Open%20Stripe");
+    expect(stripeAppUrl(ipad, 5)).toBe("shortcuts://run-shortcut?name=Open%20Stripe");
+    expect(stripeAppUrl(ipad, 0)).toBe("https://dashboard.stripe.com/");
+    expect(stripeAppUrl("Mozilla/5.0 (Linux; Android 15)", 5)).toBe("https://dashboard.stripe.com/");
+  });
+});
