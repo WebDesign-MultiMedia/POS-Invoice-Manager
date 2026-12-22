@@ -6,6 +6,7 @@
 import { reportIfLoggedOut } from "../lib/auth.jsx";
 import { isDemo } from "../lib/demo.js";
 import { apiErrorFrom } from "../lib/errors.js";
+import { calcSurcharge } from "../lib/surcharge.js";
 
 // The demo pretends the customer pays a few seconds after the QR shows.
 const DEMO_PAY_MS = 7000;
@@ -25,13 +26,15 @@ async function post(body) {
 }
 
 // → { id, url, expiresAt }
-export async function createQrPayment({ baseAmountCents, invoiceId, email, description, note }) {
+// cardType: "credit" adds the credit card fee to the QR, "debit" doesn't
+// (Pay with Card asks first; Event Sales sends none, so no fee).
+export async function createQrPayment({ baseAmountCents, invoiceId, email, description, note, cardType }) {
   if (isDemo()) {
     const id = `cs_demo_${Date.now()}_${demoStarted.size + 1}_${Math.random().toString(36).slice(2, 8)}`;
-    demoStarted.set(id, { at: Date.now(), cents: baseAmountCents });
+    demoStarted.set(id, { at: Date.now(), cents: baseAmountCents, fee: cardType === "credit" ? calcSurcharge(baseAmountCents, "credit").surchargeCents : 0 });
     return { id, url: `https://example.com/demo-pay/${invoiceId}`, expiresAt: Date.now() + 30 * 60 * 1000 };
   }
-  return post({ action: "qr-create", baseAmountCents, invoiceId, email, description, note });
+  return post({ action: "qr-create", baseAmountCents, invoiceId, email, description, note, cardType });
 }
 
 function demoStatus(id, cancel) {
@@ -49,8 +52,8 @@ function demoStatus(id, cancel) {
     cardLast4: "4242",
     wallet: "apple_pay",
     baseAmountCents: started.cents,
-    surchargeCents: 0,
-    totalCents: started.cents,
+    surchargeCents: started.fee || 0,
+    totalCents: started.cents + (started.fee || 0),
     receiptUrl: null,
   };
 }

@@ -9,6 +9,12 @@ import { useAuth } from "../lib/auth.jsx";
 export const UPDATES = [
   {
     icon: "fa-qrcode",
+    title: "Charge Amount QR: debit or credit",
+    date: "2026-12-22",
+    body: "In Pay with Card → Charge Amount → QR pay, first tap Debit card (no fee) or Credit card (with the card fee). The QR then charges that price, so a $200 credit card sale shows $206.00. If a customer picks credit but pays with a debit card, the fee is given back by itself.",
+  },
+  {
+    icon: "fa-qrcode",
     title: "Pay Invoice QR opens the pay link",
     date: "2026-12-22",
     body: "In Pay with Card → Pay Invoice, QR pay now shows the invoice's pay link as a QR code. The customer scans it and pays on their phone: credit cards add the card fee, debit doesn't, and they can pick the deposit or the full balance. Your screen shows Payment successful by itself (or tap Check if paid). Charge Amount and Event Sales keep the quick QR.",

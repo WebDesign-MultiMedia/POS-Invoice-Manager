@@ -19,6 +19,7 @@ import { friendlyMessage } from "../lib/errors.js";
 import { depositOwed, invoiceBalance, toCents } from "../lib/totals.js";
 import CardPrices from "../components/CardPrices.jsx";
 import QrPayPanel from "../components/QrPayPanel.jsx";
+import { calcSurcharge } from "../lib/surcharge.js";
 import PayLinkQr, { payLinkUrl } from "../components/PayLinkQr.jsx";
 import { cancelQrPayment } from "../api/qrPay.js";
 import { STRIPE_APP_STORE_URL, STRIPE_SHORTCUT_NAME, isAppleMobile, stripeAppUrl, tapPaymentResult } from "../lib/tapToPay.js";
@@ -77,6 +78,9 @@ export default function PayPage() {
   // How the customer pays: "card" (typed here), "qr" (scans a QR and pays
   // on their phone) or "tap" (Tap to Pay in the Stripe app on this phone).
   const [payWith, setPayWith] = useState("card");
+  // Charge Amount's QR: ask the customer first. "credit" puts the credit
+  // card fee in the QR, "debit" doesn't; null shows the two choices.
+  const [qrCardType, setQrCardType] = useState(null);
   const settledQr = useRef(new Set());
 
   const loadInvoice = async (id) => {
@@ -121,6 +125,7 @@ export default function PayPage() {
     setMode(next);
     setReceipt(null);
     setPayWith("card");
+    setQrCardType(null);
   };
 
   // Card payments taken, newest first. Hidden so the page is just the
@@ -518,19 +523,40 @@ export default function PayPage() {
               <PayLinkQr key={invoice.Id} invoiceId={invoice.Id} amountCents={baseAmountCents} knownPayments={invoicePayments} onPaid={handlePayLinkPaid} onCancel={() => setPayWith("card")} />
             )}
 
+            {/* Charge Amount: ask debit or credit first; credit puts the
+                card fee in the QR. */}
+            {payWith === "qr" && mode === "amount" && baseAmountCents >= 50 && !qrCardType && (
+              <div className="flex flex-col gap-3">
+                <p className="text-sm font-semibold text-center">Ask the customer: debit or credit card?</p>
+                <button type="button" className="btn-3d justify-between !px-4" onClick={() => setQrCardType("debit")}>
+                  <span>
+                    <i className="fa-solid fa-building-columns mr-1.5" aria-hidden="true"></i> Debit card <span className="font-normal opacity-80">· no fee</span>
+                  </span>
+                  <span className="tabular-nums">{formatMoney(baseAmountCents / 100)}</span>
+                </button>
+                <button type="button" className="btn-3d justify-between !px-4" onClick={() => setQrCardType("credit")}>
+                  <span>
+                    <i className="fa-solid fa-credit-card mr-1.5" aria-hidden="true"></i> Credit card <span className="font-normal opacity-80">· + {formatMoney(calcSurcharge(baseAmountCents, "credit").surchargeCents / 100)} fee</span>
+                  </span>
+                  <span className="tabular-nums">{formatMoney(calcSurcharge(baseAmountCents, "credit").totalCents / 100)}</span>
+                </button>
+              </div>
+            )}
+
             {payWith === "qr" && mode === "amount" &&
               (baseAmountCents < 50 ? (
                 <p className="glass-panel p-3 text-sm text-center">QR pay needs at least $0.50.</p>
-              ) : (
+              ) : !qrCardType ? null : (
                 <QrPayPanel
-                  key={`${payInvoiceId}-${baseAmountCents}`}
+                  key={`${payInvoiceId}-${baseAmountCents}-${qrCardType}`}
+                  cardType={qrCardType}
                   baseAmountCents={baseAmountCents}
                   invoiceId={payInvoiceId}
                   description={mode === "amount" ? receiptDescription : `Invoice #${payInvoiceId}`}
                   note={mode === "amount" ? note.trim() || undefined : undefined}
                   onStart={() => {}}
                   onPaid={handleQrPaid}
-                  onCancel={() => setPayWith("card")}
+                  onCancel={() => setQrCardType(null)}
                   onLeave={closeQr}
                 />
               ))}
@@ -683,6 +709,7 @@ export default function PayPage() {
                     setCustomerName("");
                     setNote("");
                     setCardPaymentId(newCardPaymentId());
+                    setQrCardType(null);
                     // Cleared so the next customer's receipt can't go to
                     // the previous customer's email or phone.
                     setEmail("");

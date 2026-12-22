@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { checkQrPayment, createQrPayment } from "../api/qrPay.js";
 import { formatMoney } from "../lib/format.js";
+import { calcSurcharge } from "../lib/surcharge.js";
 import { friendlyMessage } from "../lib/errors.js";
 
 // Event Sales → Pay now → QR pay. Shows a QR code for Stripe's checkout
@@ -16,7 +17,11 @@ import { friendlyMessage } from "../lib/errors.js";
 //     parent closes the page with Stripe
 const POLL_MS = 3000;
 
-export default function QrPayPanel({ baseAmountCents, invoiceId, description, note, onStart, onPaid, onCancel, onLeave }) {
+// cardType: "credit" / "debit" when staff asked the customer (Pay with
+// Card); credit adds the card fee to the QR. Event Sales sends none.
+export default function QrPayPanel({ baseAmountCents, invoiceId, description, note, cardType, onStart, onPaid, onCancel, onLeave }) {
+  const feeCents = cardType === "credit" ? calcSurcharge(baseAmountCents, "credit").surchargeCents : 0;
+  const showCents = baseAmountCents + feeCents;
   // "making" → "open" → "paid" | "expired" | "error"
   const [state, setState] = useState({ phase: "making", qr: "", id: "", expiresAt: 0, error: "", trouble: false });
   const [attempt, setAttempt] = useState(0);
@@ -30,7 +35,7 @@ export default function QrPayPanel({ baseAmountCents, invoiceId, description, no
     let open = false;
     (async () => {
       try {
-        const session = await createQrPayment({ baseAmountCents, invoiceId, description, note });
+        const session = await createQrPayment({ baseAmountCents, invoiceId, description, note, cardType });
         id = session.id;
         // Closed while it was being made: close the page again right away.
         if (!live) return latest.current.onLeave(id);
@@ -74,7 +79,7 @@ export default function QrPayPanel({ baseAmountCents, invoiceId, description, no
       if (open && id) latest.current.onLeave(id);
     };
     // A new QR only for a new amount or order, or "Try again".
-  }, [baseAmountCents, invoiceId, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [baseAmountCents, invoiceId, cardType, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const retry = () => {
     setState({ phase: "making", qr: "", id: "", expiresAt: 0, error: "", trouble: false });
@@ -99,9 +104,14 @@ export default function QrPayPanel({ baseAmountCents, invoiceId, description, no
     <div className="flex flex-col gap-3">
       <div className="rounded-2xl bg-white text-neutral-900 p-4 flex flex-col items-center gap-2 text-center shadow-lg">
         <p className="text-sm font-semibold">Scan with your phone camera to pay</p>
-        <p className="text-3xl font-bold">{formatMoney(baseAmountCents / 100)}</p>
+        <p className="text-3xl font-bold">{formatMoney(showCents / 100)}</p>
+        {feeCents > 0 && (
+          <p className="text-xs">
+            {formatMoney(baseAmountCents / 100)} + {formatMoney(feeCents / 100)} credit card fee
+          </p>
+        )}
         {state.qr ? (
-          <img src={state.qr} alt={`QR code to pay ${formatMoney(baseAmountCents / 100)}`} className="w-full max-w-[280px] aspect-square" />
+          <img src={state.qr} alt={`QR code to pay ${formatMoney(showCents / 100)}`} className="w-full max-w-[280px] aspect-square" />
         ) : (
           <div className="w-full max-w-[280px] aspect-square flex items-center justify-center text-neutral-500" role="status">
             <i className="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i> Making QR code…
@@ -127,7 +137,13 @@ export default function QrPayPanel({ baseAmountCents, invoiceId, description, no
           </>
         )}
       </p>
-      <p className="text-xs text-brand-navydeep/75 text-center">No card fee when paying by QR.</p>
+      <p className="text-xs text-brand-navydeep/75 text-center">
+        {cardType === "credit"
+          ? "Credit card price, with the card fee. If they pay with a debit card, the fee is given back by itself."
+          : cardType === "debit"
+            ? "Debit card price, no fee."
+            : "No card fee when paying by QR."}
+      </p>
       {state.phase === "open" && (
         <button type="button" className="btn-3d justify-center !bg-none !bg-transparent border border-brand-navy/40 text-brand-navy" onClick={onCancel}>
           Cancel QR payment

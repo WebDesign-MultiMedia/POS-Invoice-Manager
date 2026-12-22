@@ -152,7 +152,7 @@ function siteOrigin(req) {
 const QR_PAY_ID = /^(\d{1,12}|CP-\d{6}-\d{6})$/;
 
 async function qrCreate(req, res, session) {
-  const { baseAmountCents, invoiceId, email, description, note } = req.body || {};
+  const { baseAmountCents, invoiceId, email, description, note, cardType } = req.body || {};
   const qrId = String(invoiceId || "");
   if (!EVENT_SALE_ID.test(qrId) && !(can(session, "pay") && QR_PAY_ID.test(qrId))) return res.status(400).json({ error: "Pay by QR is only for event sales and Pay with Card." });
   if (!Number.isInteger(baseAmountCents) || baseAmountCents < 50) {
@@ -165,15 +165,24 @@ async function qrCreate(req, res, session) {
   const receiptDescription = [typeof description === "string" ? description.trim() : "", noteLine].filter(Boolean).join("\n\n");
   const origin = siteOrigin(req);
   const mail = typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? email.trim() : undefined;
+  // Staff asked the customer: "credit" adds the credit card fee to the QR
+  // (the same fee Pay with Card's card form adds); "debit" or nothing
+  // charges just the amount. If a "credit" QR is paid with a debit or
+  // prepaid card after all, qr-status gives the fee back (see qrCheck).
+  const credit = cardType === "credit";
+  const { surchargeCents } = calcSurcharge(baseAmountCents, credit ? "credit" : "debit");
+  const percent = ((surchargeCents / baseAmountCents) * 100).toFixed(1);
   const metadata = {
     source: QR_SOURCE,
     invoice_no: invoiceId,
+    card_type: credit ? "credit" : "debit",
     base_amount_cents: String(baseAmountCents),
-    surcharge_cents: "0",
-    card_processing_fee: "$0.00",
-    fee_percentage: "0.0%",
-    fee_calculation_method: "exempt_qr_checkout",
+    surcharge_cents: String(surchargeCents),
+    card_processing_fee: `$${(surchargeCents / 100).toFixed(2)}`,
+    fee_percentage: surchargeCents > 0 ? `${percent}%` : "0.0%",
+    fee_calculation_method: surchargeCents > 0 ? "qr_credit_card_dynamic_pass_through_capped_3pct" : "exempt_qr_checkout",
   };
+  const feeLine = surchargeCents > 0 ? `Card Processing Fee (${percent}%) — $${(surchargeCents / 100).toFixed(2)}` : "";
   try {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
@@ -183,6 +192,9 @@ async function qrCreate(req, res, session) {
           quantity: 1,
           price_data: { currency: "usd", unit_amount: baseAmountCents, product_data: { name: `Order ${invoiceId}` } },
         },
+        ...(surchargeCents > 0
+          ? [{ quantity: 1, price_data: { currency: "usd", unit_amount: surchargeCents, product_data: { name: `Credit card processing fee (${percent}%)` } } }]
+          : []),
       ],
       customer_email: mail,
       expires_at: Math.floor(Date.now() / 1000) + QR_LIFETIME_S,
@@ -190,7 +202,7 @@ async function qrCreate(req, res, session) {
       success_url: origin ? `${origin}/paid.html` : undefined,
       metadata,
       payment_intent_data: {
-        description: receiptDescription.slice(0, 1000) || undefined,
+        description: [receiptDescription, feeLine].filter(Boolean).join("\n\n").slice(0, 1000) || undefined,
         receipt_email: mail,
         metadata,
       },
@@ -225,6 +237,26 @@ async function qrCheck(req, res, cancel) {
     const intent = session.payment_intent;
     const charge = intent?.latest_charge;
     const card = charge?.payment_method_details?.card || {};
+    let surchargeCents = Number(session.metadata?.surcharge_cents) || 0;
+    let totalCents = session.amount_total || 0;
+    let feeRefunded = false;
+    // The credit card fee is only for credit cards: a "credit" QR paid with
+    // a debit or prepaid card gets the fee back, right away.
+    if (surchargeCents > 0 && intent?.id && card.funding && card.funding !== "credit") {
+      try {
+        if ((charge?.amount_refunded || 0) < surchargeCents) {
+          await stripe.refunds.create(
+            { payment_intent: intent.id, amount: surchargeCents, metadata: { reason: "card_fee_not_for_debit" } },
+            { idempotencyKey: `qr-fee-refund-${intent.id}` },
+          );
+        }
+        totalCents -= surchargeCents;
+        surchargeCents = 0;
+        feeRefunded = true;
+      } catch (err) {
+        console.error("qr-status: couldn't give back the debit card fee:", intent.id, err?.code, err?.message);
+      }
+    }
     return res.status(200).json({
       status: "paid",
       id: intent?.id || "",
@@ -235,8 +267,9 @@ async function qrCheck(req, res, cancel) {
       // "apple_pay", "google_pay", "link"…, or "" for a typed card.
       wallet: card.wallet?.type || "",
       baseAmountCents: Number(session.metadata?.base_amount_cents) || session.amount_total || 0,
-      surchargeCents: 0,
-      totalCents: session.amount_total || 0,
+      surchargeCents,
+      totalCents,
+      feeRefunded,
       receiptUrl: charge?.receipt_url || null,
     });
   } catch (err) {

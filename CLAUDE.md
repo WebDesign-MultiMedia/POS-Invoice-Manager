@@ -31,6 +31,9 @@ private addresses. Real secrets live in `.env.local` (not in git) and in Vercel 
   link"). The pay link's charge (`share-pay` / `share-record` in `api/create-payment-intent.js`)
   always charges the order's balance computed server-side from the sheet, adds the credit fee
   from Stripe's funding lookup, saves the CardPayments row itself, and rate-limits tries.
+  Pay with Card → Charge Amount → QR pay asks Debit / Credit first: `cardType: "credit"` on
+  `qr-create` adds the credit fee as its own Checkout line; `qr-status` refunds that fee by itself
+  if the card that paid wasn't credit (idempotent). Pay Invoice → QR pay is the invoice's pay link.
   Each new pay-link payment texts the owner (`api/_lib/ownerAlert.js`, Twilio, numbers only in
   the `OWNER_ALERT_PHONES` env var); a failed text never affects the payment.
 - One request without a login: `POST /api/sheets { action: "weekendCheckout" }`, from the

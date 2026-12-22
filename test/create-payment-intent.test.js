@@ -6,6 +6,7 @@ const stripeMock = vi.hoisted(() => ({
   paymentMethods: { retrieve: vi.fn() },
   paymentIntents: { create: vi.fn() },
   checkout: { sessions: { create: vi.fn(), retrieve: vi.fn(), expire: vi.fn() } },
+  refunds: { create: vi.fn() },
 }));
 vi.mock("stripe", () => ({
   default: vi.fn(function Stripe() {
@@ -192,6 +193,52 @@ describe("Pay by QR (Event Sales)", () => {
     stripeMock.checkout.sessions.retrieve.mockResolvedValueOnce(paidSession);
     res = await post({ action: "qr-status", id: SESSION_ID });
     expect(res.body).toMatchObject({ status: "paid", id: "pi_qr_1", cardBrand: "visa", cardLast4: "4242", wallet: "apple_pay", totalCents: 1250, surchargeCents: 0 });
+  });
+
+  it("adds the credit card fee when staff pick Credit card, and none for Debit", async () => {
+    await post({ action: "qr-create", baseAmountCents: 20000, invoiceId: "CP-261222-101500", cardType: "credit" });
+    let params = stripeMock.checkout.sessions.create.mock.calls[0][0];
+    const fee = calcSurcharge(20000, "credit").surchargeCents;
+    expect(fee).toBeGreaterThan(0);
+    expect(params.line_items.map((l) => l.price_data.unit_amount)).toEqual([20000, fee]);
+    expect(params.line_items[1].price_data.product_data.name).toMatch(/Credit card processing fee/);
+    expect(params.metadata).toMatchObject({ card_type: "credit", base_amount_cents: "20000", surcharge_cents: String(fee) });
+
+    await post({ action: "qr-create", baseAmountCents: 20000, invoiceId: "CP-261222-101500", cardType: "debit" });
+    params = stripeMock.checkout.sessions.create.mock.calls[1][0];
+    expect(params.line_items.map((l) => l.price_data.unit_amount)).toEqual([20000]);
+    expect(params.metadata).toMatchObject({ card_type: "debit", surcharge_cents: "0" });
+  });
+
+  it("a Credit QR paid with a credit card keeps the fee", async () => {
+    stripeMock.refunds.create.mockReset();
+    const credit = { ...paidSession, amount_total: 20600, metadata: { ...paidSession.metadata, base_amount_cents: "20000", surcharge_cents: "600" } };
+    stripeMock.checkout.sessions.retrieve.mockResolvedValueOnce(credit);
+    const res = await post({ action: "qr-status", id: SESSION_ID });
+    expect(res.body).toMatchObject({ baseAmountCents: 20000, surchargeCents: 600, totalCents: 20600, feeRefunded: false });
+    expect(stripeMock.refunds.create).not.toHaveBeenCalled();
+  });
+
+  it("a Credit QR paid with a debit card gets the fee back", async () => {
+    stripeMock.refunds.create.mockReset().mockResolvedValue({ id: "re_1" });
+    const debitPaid = {
+      ...paidSession,
+      amount_total: 20600,
+      metadata: { ...paidSession.metadata, base_amount_cents: "20000", surcharge_cents: "600" },
+      payment_intent: { id: "pi_qr_2", latest_charge: { amount_refunded: 0, payment_method_details: { card: { brand: "visa", last4: "5556", funding: "debit" } } } },
+    };
+    stripeMock.checkout.sessions.retrieve.mockResolvedValueOnce(debitPaid);
+    const res = await post({ action: "qr-status", id: SESSION_ID });
+    expect(stripeMock.refunds.create).toHaveBeenCalledWith(
+      expect.objectContaining({ payment_intent: "pi_qr_2", amount: 600 }),
+      { idempotencyKey: "qr-fee-refund-pi_qr_2" },
+    );
+    expect(res.body).toMatchObject({ funding: "debit", surchargeCents: 0, totalCents: 20000, feeRefunded: true });
+    // Already given back: not refunded twice.
+    stripeMock.refunds.create.mockClear();
+    stripeMock.checkout.sessions.retrieve.mockResolvedValueOnce({ ...debitPaid, payment_intent: { ...debitPaid.payment_intent, latest_charge: { ...debitPaid.payment_intent.latest_charge, amount_refunded: 600 } } });
+    expect((await post({ action: "qr-status", id: SESSION_ID })).body).toMatchObject({ surchargeCents: 0, totalCents: 20000 });
+    expect(stripeMock.refunds.create).not.toHaveBeenCalled();
   });
 
   it("won't read checkout pages it didn't make", async () => {
