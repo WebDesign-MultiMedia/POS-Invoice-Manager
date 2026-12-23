@@ -98,7 +98,8 @@ Products. If a save fails because a tab or column is missing, tell the owner wha
   one tall PDF page itself (red + snow, moon, the page's sleigh/town/truck SVGs rasterized, the
   card via html2canvas) and saves it with jsPDF (loaded only on tap).
   The Print button does the same as letter pages (`buildPrintPdf`), opened in a tab opened on
-  the tap, with autoPrint. Pages are cut only in gaps (`pickCut`, tested): zones collected in
+  the tap, with autoPrint. In the Home Screen app (standalone) a tab can't show the app's blob PDF, so
+  `src/lib/printDelivery.js` opens no tab and offers Print → share sheet (navigator.share with the PDF file). Pages are cut only in gaps (`pickCut`, tested): zones collected in
   html2canvas's onclone = every text line box, picture, and whole item rows / kept blocks.
 - Print CSS turns off all animations (otherwise the invoice prints blank). New entrance
   animations that start hidden must stay covered by that `@media print` rule.

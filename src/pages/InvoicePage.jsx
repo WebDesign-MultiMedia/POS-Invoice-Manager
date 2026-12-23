@@ -10,6 +10,7 @@ import ItemText from "../components/ItemText.jsx";
 import TextMeInvoice from "../components/TextMeInvoice.jsx";
 import { PDF_SCALE, buildDuplexPdf, buildPrintPdf, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
 import { flushSync } from "react-dom";
+import { deliverPrintPdf, openPrintTab } from "../lib/printDelivery.js";
 import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn, paymentIn } from "../lib/invoiceText.js";
 import { getBrand } from "../lib/brand.js";
 import { copyText } from "../lib/clipboard.js";
@@ -104,12 +105,7 @@ export default function InvoicePage() {
   const handlePrint = async () => {
     if (printing) return;
     setPrinting(true);
-    const tab = window.open("", "_blank");
-    try {
-      tab?.document.write(`<title>${t.printing}</title><body style="margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#8e0f20;color:#fff;font:600 18px system-ui,sans-serif">${t.printing}</body>`);
-    } catch {
-      // A tab we can't write to still gets the PDF below.
-    }
+    const tab = openPrintTab(t.printing);
     try {
       const zones = [];
       const cardCanvas = await captureCard({ framed: false, zones });
@@ -118,11 +114,7 @@ export default function InvoicePage() {
         return;
       }
       const pdf = await buildPrintPdf(cardCanvas, document.querySelector(".xmas-sky"), zones);
-      if (tab) {
-        tab.location.href = pdf.output("bloburl");
-      } else {
-        pdf.save(`invoice-${invoice?.Id || "order"}-print.pdf`);
-      }
+      await deliverPrintPdf(pdf, `invoice-${invoice?.Id || "order"}-print.pdf`, tab);
     } catch (err) {
       tab?.close();
       console.error("Print PDF failed:", err);
@@ -140,12 +132,7 @@ export default function InvoicePage() {
   const handlePrintBoth = async () => {
     if (printing || printingBoth) return;
     setPrintingBoth(true);
-    const tab = window.open("", "_blank");
-    try {
-      tab?.document.write(`<title>${t.printing}</title><body style="margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#8e0f20;color:#fff;font:600 18px system-ui,sans-serif">${t.printing}</body>`);
-    } catch {
-      // A tab we can't write to still gets the PDF below.
-    }
+    const tab = openPrintTab(t.printing);
     const shownLang = lang;
     const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     try {
@@ -159,11 +146,8 @@ export default function InvoicePage() {
         copies.push({ cardCanvas, zones });
       }
       const pdf = await buildDuplexPdf(copies, document.querySelector(".xmas-sky"));
-      if (tab) {
-        tab.location.href = pdf.output("bloburl");
-      } else {
-        pdf.save(`invoice-${invoice?.Id || "order"}-es-en.pdf`);
-      }
+      flushSync(() => setLang(shownLang));
+      await deliverPrintPdf(pdf, `invoice-${invoice?.Id || "order"}-es-en.pdf`, tab, { duplex: true });
     } catch (err) {
       tab?.close();
       console.error("Print ES + EN failed:", err);
