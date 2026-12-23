@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-print",
+    title: "Printing works in the Home Screen app",
+    date: "2026-12-23",
+    body: "Print and Print ES + EN no longer get stuck on \"Preparando la factura para imprimir…\" when you use the app from your Home Screen. When the invoice is ready, tap Print, then Print in the menu that opens (turn on Double-sided for ES + EN). In Safari it still opens the PDF right away.",
+  },
+  {
     icon: "fa-language",
     title: "Print ES + EN: Spanish front, English back",
     date: "2026-12-22",
