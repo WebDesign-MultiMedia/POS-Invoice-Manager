@@ -8,6 +8,12 @@ import { useAuth } from "../lib/auth.jsx";
 // sees only its own business's updates.
 export const UPDATES = [
   {
+    icon: "fa-up-right-and-down-left-from-center",
+    title: "Print ES + EN fills the page",
+    date: "2026-12-24",
+    body: "Print ES + EN now makes the invoice as big as the sheet allows: a slimmer Christmas band on top, thin red edges, and the invoice laid out to the full width of the paper, so the words are bigger and easier to read.",
+  },
+  {
     icon: "fa-print",
     title: "Printing works in the Home Screen app",
     date: "2026-12-23",

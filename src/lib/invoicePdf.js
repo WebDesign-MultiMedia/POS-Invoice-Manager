@@ -206,6 +206,15 @@ const PAGE_PAD = 44; // CSS px of red above and below the card on each page
 // (down to FIT_MIN of its size; anything longer breaks across pages).
 // Returns how many pages it used.
 const FIT_MIN = 0.6;
+const FIT_BAND = 104; // CSS px of the scene band on a fitted page
+const FIT_PAD = 14; // CSS px of red around the card on a fitted page
+const FIT_MAX = 1.08; // never blow a short card up more than this
+// The card is laid out this wide for Print ES + EN, so it fills the sheet.
+export const DUPLEX_CARD_WIDTH = PAGE_W - 2 * FIT_PAD;
+// How much a card is scaled to fill one fitted page.
+export function fitScale(cardW, cardH) {
+  return Math.min(FIT_MAX, (PAGE_W - 2 * FIT_PAD) / cardW, (PAGE_H - FIT_BAND - FIT_PAD) / cardH);
+}
 async function addCopy(pdf, { cardCanvas, zones }, sky, { firstPage, fit = false }) {
   const cardW = cardCanvas.width / SCALE;
   const cardH = cardCanvas.height / SCALE;
@@ -224,14 +233,17 @@ async function addCopy(pdf, { cardCanvas, zones }, sky, { firstPage, fit = false
     pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 612, 792);
   };
 
-  const firstRoom = PAGE_H - BAND - PAGE_PAD;
-  const scale = cardH > firstRoom ? firstRoom / cardH : 1;
+  // Fitted (Print ES + EN): a slimmer scene band and thin red edges, and
+  // the card as big as the sheet allows (filling its width when it can).
+  const scale = fitScale(cardW, cardH);
   if (fit && scale >= FIT_MIN) {
     const { canvas, ctx } = await newPage();
     const w = cardW * scale;
-    const side = Math.max(0, (PAGE_W - w) / 2);
-    await drawScene(ctx, sky, canvas.width, BAND * SCALE, side * SCALE);
-    ctx.drawImage(cardCanvas, side * SCALE, BAND * SCALE, w * SCALE, cardH * scale * SCALE);
+    const h = cardH * scale;
+    const side = (PAGE_W - w) / 2;
+    const top = FIT_BAND + Math.max(0, (PAGE_H - FIT_BAND - FIT_PAD - h) / 2);
+    await drawScene(ctx, sky, canvas.width, FIT_BAND * SCALE, Math.max(side, FIT_PAD) * SCALE);
+    ctx.drawImage(cardCanvas, side * SCALE, top * SCALE, w * SCALE, h * SCALE);
     finishPage(canvas, 0);
     return 1;
   }
@@ -277,9 +289,8 @@ export async function buildDuplexPdf(copies, sky) {
 
 // Pages a card of `cardH` CSS px fits on with Print ES + EN's fitting: 1
 // when it can be shrunk to one page, else null (it breaks across pages).
-export function fitsOnePage(cardH) {
-  const room = PAGE_H - BAND - PAGE_PAD;
-  return cardH <= room || room / cardH >= FIT_MIN;
+export function fitsOnePage(cardH, cardW = DUPLEX_CARD_WIDTH) {
+  return fitScale(cardW, cardH) >= FIT_MIN;
 }
 
 export const PDF_SCALE = SCALE;

@@ -8,7 +8,7 @@ import { getInvoiceById, getCardPaymentsForInvoice, getShareToken, getSharedInvo
 import { toNumber, formatMoney, splitItems, formatQty, itemPrice } from "../lib/format.js";
 import ItemText from "../components/ItemText.jsx";
 import TextMeInvoice from "../components/TextMeInvoice.jsx";
-import { PDF_SCALE, buildDuplexPdf, buildPrintPdf, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
+import { DUPLEX_CARD_WIDTH, PDF_SCALE, buildDuplexPdf, buildPrintPdf, composeChristmasPage, savePdf } from "../lib/invoicePdf.js";
 import { flushSync } from "react-dom";
 import { deliverPrintPdf, openPrintTab } from "../lib/printDelivery.js";
 import { DEFAULT_INVOICE_LANG, INVOICE_LANGS, INVOICE_TEXT, holidayIn, invoiceDate, orderTypeIn, paymentIn } from "../lib/invoiceText.js";
@@ -141,7 +141,7 @@ export default function InvoicePage() {
         flushSync(() => setLang(code));
         await nextFrame();
         const zones = [];
-        const cardCanvas = await captureCard({ framed: false, zones });
+        const cardCanvas = await captureCard({ framed: false, zones, width: DUPLEX_CARD_WIDTH });
         if (!cardCanvas) throw new Error("No invoice to capture");
         copies.push({ cardCanvas, zones });
       }
@@ -168,7 +168,9 @@ export default function InvoicePage() {
   // the Save PDF page, which draws the Christmas scene around it).
   // zones: when given, filled with where the card must not be cut into
   // printed pages (every line of text, picture and item row).
-  const captureCard = async ({ framed, zones = null }) => {
+  // width: lay the card out this wide (CSS px) instead of its screen width,
+  // e.g. Print ES + EN fills the whole sheet with it.
+  const captureCard = async ({ framed, zones = null, width = null }) => {
     const card = cardRef.current;
     const wrap = wrapRef.current;
     if (!card || !wrap) return null;
@@ -231,7 +233,8 @@ export default function InvoicePage() {
           }
           if (w && !framed) {
             w.style.padding = "0";
-            w.style.maxWidth = "703px";
+            w.style.maxWidth = `${width || 703}px`;
+            w.style.width = width ? `${width}px` : "";
             w.style.background = "transparent";
           }
           if (w && zones) {
